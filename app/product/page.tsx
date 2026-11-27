@@ -1,15 +1,18 @@
 'use client';
+
 import '../globals.css';
 import Nav from '@/components/Nav';
-import Typography from '@mui/material/Typography';
 import Box from '@mui/material/Box';
-import Container from '@mui/material/Container';
-import Stack from '@mui/material/Stack';
-import Image from 'next/image';
-import ButtonSecondary from '@/components/ButtonSecondary';
+import PrimaryHeading from '@/components/PrimaryHeading';
+import IconCard from '@/components/IconCard';
 import Footer from '@/components/Footer';
+import ButtonSecondary from '@/components/ButtonSecondary';
+import Image from 'next/image';
+import Stack from '@mui/material/Stack';
+import SectionHeading from '@/components/SectionHeading';
+import PanelCard from '@/components/PanelCard';
 
-export default function Page() {
+export default function ProductPage() {
   return (
     <>
       <Nav />
@@ -17,88 +20,77 @@ export default function Page() {
         sx={{
           gap: '24px',
           m: '0px',
-          pt: { xs: '40px', sm: '48px', md: '64px' },
-          px: { xs: '16px', sm: '16px', md: '24px' },
-          pb: { xs: '40px', sm: '48px', md: '64px' },
+          px: { xs: '16px', sm: '16px', md: '24px', lg: '24' },
+          py: { xs: '40px', sm: '48px', md: '64px', lg: '64' },
           display: 'flex',
-          flexDirection: { xs: 'column', sm: 'column', md: 'row' },
-          justifyContent: 'center',
-          alignItems: 'center',
-        }}
-      >
-        <Container
-          sx={{
-            m: '0px',
-            pt: { xs: '0px', sm: '0px', md: '0px' },
-            px: { xs: '0px', sm: '0px', md: '0px' },
-            pb: { xs: '0px', sm: '0px', md: '0px' },
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'center',
-            alignItems: 'start',
-            width: '100%',
-            height: '100%',
-          }}
-        >
-          <Typography variant="h4">Product page heading</Typography>
-          <Typography
-            variant="h6"
-            sx={{
-              fontWeight: '400',
-              color: 'var(--text-secondary)',
-              mb: '24px',
-            }}
-          >
-            Lorem ipsum dolor, sit amet consectetur adipisicing elit.
-          </Typography>
-          <ButtonSecondary
-            label="Get Started"
-            href="/sign-up"
-          />
-        </Container>
-        <Container
-          sx={{
-            width: '100%',
-            height: '100%',
-            pt: { xs: '0px', sm: '0px', md: '0px' },
-            px: { xs: '0px', sm: '0px', md: '0px' },
-            pb: { xs: '0px', sm: '0px', md: '0px' },
-          }}
-        >
-          <Image
-            src="/simple.png"
-            alt="placeholder"
-            height={800}
-            width={800}
-          />
-        </Container>
-      </Box>
-      <Box
-        sx={{
-          backgroundColor: 'blue',
-          gap: '24px',
-          m: '0px',
-          pt: { xs: '40px', sm: '48px', md: '64px' },
-          px: { xs: '16px', sm: '16px', md: '24px' },
-          pb: { xs: '40px', sm: '48px', md: '64px' },
-          display: 'flex',
-          flexDirection: { xs: 'column', sm: 'column', md: 'row' },
+          flexDirection: { xs: 'column', sm: 'column', md: 'row', lg: 'row' },
           justifyContent: 'center',
           alignItems: 'center',
         }}
       >
         <Stack
+          spacing={3}
           sx={{
-            backgroundColor: 'orange',
-            m: '0px',
-            p: '0px',
+            m: 0,
+            px: { xs: '0px', sm: '0px', md: '48px', lg: '48px' },
             width: '100%',
-            height: '160px',
+            display: 'flex',
+            justifyContent: 'center',
+            alignItems: { xs: 'center', sm: 'center', md: 'start' },
           }}
-        ></Stack>
+        >
+          <PrimaryHeading
+            heading="Industry Agnostic Toolkit"
+            subheading="Leveraging cutting-edge AI technologies — delivering unparalleled performance."
+          />
+          <ButtonSecondary
+            label="Get Started"
+            href="/sign-up"
+          />
+        </Stack>
+        <Box
+          sx={{
+            position: 'relative',
+            height: '100%',
+            width: '100%',
+            borderRadius: '16px',
+            overflow: 'hidden',
+          }}
+        >
+          <Image
+            src="/simple.png"
+            alt="placeholder image"
+            style={{ objectFit: 'cover' }}
+            loading="eager"
+            height={460}
+            width={800}
+          />
+        </Box>
       </Box>
-
-      {/* <Footer /> */}
+      {/* Product Details */}
+      <Box
+        sx={{
+          px: { xs: '16px', sm: '16px', md: '24px', lg: '24' },
+          py: { xs: '40px', sm: '48px', md: '64px', lg: '64' },
+        }}
+      >
+        <SectionHeading
+          eyebrow="Solutions"
+          heading="10X your productivity"
+          subheading="All in one platform for streamlining complex workflows."
+        />
+        <IconCard />
+      </Box>
+      {/* Panel Card */}
+      <Box>
+        <PanelCard
+          src="/simple.png"
+          alt="placeholder image"
+          eyebrow="PRODUCT HIGHLIGHT"
+          title="Built for Performance"
+          description="We leverage infrence native architecture to deliver unparaleled performance and accuracy. Ensuring our solutions are optimized for different use cases accross diverse industires."
+        />
+      </Box>
       <Footer />
     </>
   );

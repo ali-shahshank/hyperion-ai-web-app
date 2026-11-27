@@ -6,7 +6,7 @@ import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import Chip from '@mui/material/Chip';
 import Alert from '@mui/material/Alert';
-import CircularProgress from '@mui/material/CircularProgress';
+// import CircularProgress from '@mui/material/CircularProgress';
 import SummarizeIcon from '@mui/icons-material/Summarize';
 import EmailIcon from '@mui/icons-material/Email';
 import DescriptionIcon from '@mui/icons-material/Description';
@@ -110,10 +110,10 @@ export default function ChatPage() {
               transform: 'translateY(-50%)',
             }}
           >
-            <CircularProgress
+            {/* <CircularProgress
               size={16}
               thickness={5}
-            />
+            /> */}
           </Box>
         )}
       </Box>

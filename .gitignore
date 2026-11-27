@@ -41,8 +41,9 @@ yarn-error.log*
 # vercel
 .vercel
 
-# agents
+# skills & agents
 .agents
+.skills-lock.json
 
 # typescript
 *.tsbuildinfo

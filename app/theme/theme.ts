@@ -7,6 +7,8 @@ const theme = createTheme({
     light: true,
     dark: true,
   },
+  cssVariables: true,
+  palette: {},
 });
 
 export default theme;

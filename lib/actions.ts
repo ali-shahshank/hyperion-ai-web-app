@@ -14,7 +14,7 @@ type Task = Database['public']['Tables']['tasks']['Row'];
 // CHATS
 // ==========================================
 
-// Get Chats
+// Get Chat Created at Time
 export async function getChats() {
   const supabase = await createClient();
   const { data, error } = await supabase
@@ -24,7 +24,8 @@ export async function getChats() {
   if (error) return { error: error.message };
   return { data };
 }
-// Get Chat
+
+// Get Chat ID
 export async function getChat(id: string) {
   const supabase = await createClient();
   const { data, error } = await supabase

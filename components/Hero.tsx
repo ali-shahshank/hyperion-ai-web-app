@@ -6,7 +6,7 @@ import ButtonSecondary from './ButtonSecondary';
 import Image from 'next/image';
 
 export default function Hero() {
-  return ( 
+  return (
     <Box
       component="section"
       aria-label="Hero"
@@ -39,8 +39,9 @@ export default function Hero() {
             borderRadius: '24px',
           }}
         />
+
         <Typography
-          variant="h4"
+          variant="h3"
           component="h1"
           sx={{
             fontSize: {
@@ -54,15 +55,15 @@ export default function Hero() {
           The Ultimate AI <Box component="span">Productivity Platform</Box>
         </Typography>
         <Typography
-          variant="h2"
+          variant="h4"
           component="p"
           sx={{
+            color: 'text.secondary',
             fontSize: { xs: '16px', sm: '20px', md: '24px' },
             textAlign: 'center',
           }}
         >
-          AI workspace built for professionals. One platform — endless
-          possibilities.
+          Converged AI workspace. One platform — endless possibilities.
         </Typography>
         <ButtonSecondary
           label="Get Started"

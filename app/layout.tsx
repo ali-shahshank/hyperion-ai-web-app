@@ -24,7 +24,7 @@ export const metadata: Metadata = {
     template: '%s | Hyperion AI',
   },
   description:
-    'The AI workspace built for how professionals actually work. Automate meetings, emails, and documents into structured action plans.',
+    'A converged AI workspace for knowledge workers. Automate meetings, emails, and documents into structured action plans.',
   robots: {
     index: true,
     follow: true,
@@ -33,7 +33,8 @@ export const metadata: Metadata = {
     type: 'website',
     siteName: 'Hyperion AI',
     title: 'Hyperion AI',
-    description: 'The AI workspace built for how professionals actually work.',
+    description:
+      'A converged AI workspace for knowledge workers. Automate meetings, emails, and documents into structured action plans.',
     images: [
       {
         url: '/og-image.png',
@@ -46,7 +47,8 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'Hyperion AI',
-    description: 'The AI workspace built for how professionals actually work.',
+    description:
+      'A converged AI workspace built for knowledge workers. Automate meetings, emails, and documents into structured action plans.',
     images: ['/og-image.png'],
   },
 };

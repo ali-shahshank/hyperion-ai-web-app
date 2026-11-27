@@ -1,11 +1,12 @@
 'use client';
+
 import { useState, useTransition } from 'react';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
-import ButtonStartIcon from '@/components/ButtonStartIcon';
 import GoogleIcon from '@mui/icons-material/Google';
 import MicrosoftIcon from '@mui/icons-material/Window';
 import ButtonSecondary from '@/components/ButtonSecondary';
+import ButtonStartIcon from '@/components/ButtonStartIcon';
 import Divider from '@mui/material/Divider';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';

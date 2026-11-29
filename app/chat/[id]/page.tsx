@@ -31,6 +31,7 @@ interface DbMessage {
   role: 'user' | 'assistant';
   content: string;
   created_at: string | null;
+  attachments?: { filename: string; mediaType: string }[] | null;
 }
 
 async function filesToParts(files: File[]) {
@@ -95,12 +96,23 @@ export default function ChatConversationPage({ params }: ChatPageProps) {
 
   const isLoading = chatStatus === 'submitted' || chatStatus === 'streaming';
 
+  // handle submit
   const handleSubmit = useCallback(
     async (content: string, files: File[] = []) => {
       setError(null);
       try {
         const fileParts = files.length > 0 ? await filesToParts(files) : [];
-        await createMessage({ chatId: id, role: 'user', content });
+
+        const attachmentMeta = fileParts.map(({ filename, mediaType }) => ({
+          filename,
+          mediaType,
+        }));
+        await createMessage({
+          chatId: id,
+          role: 'user',
+          content,
+          attachments: attachmentMeta.length > 0 ? attachmentMeta : undefined,
+        });
         sendMessage({
           role: 'user',
           parts: [...fileParts, { type: 'text', text: content }],
@@ -159,7 +171,15 @@ export default function ChatConversationPage({ params }: ChatPageProps) {
             existing.map((msg) => ({
               id: msg.id,
               role: msg.role,
-              parts: [{ type: 'text' as const, text: msg.content }],
+              parts: [
+                ...(msg.attachments ?? []).map((a) => ({
+                  type: 'file' as const,
+                  filename: a.filename,
+                  mediaType: a.mediaType,
+                  url: '',
+                })),
+                { type: 'text' as const, text: msg.content },
+              ],
               metadata: { createdAt: msg.created_at ?? undefined },
             })),
           );

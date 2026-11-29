@@ -18,8 +18,8 @@ export const CHAT_MODELS = [
 // ── Vision models (image input → text analysis) ──────────────────────────────
 export const VISION_MODELS = [
   {
-    id: 'google/gemini-2.5-flash-image',
-    label: 'Gemini 2.5 Flash',
+    id: 'google/gemini-2.5-flash-lite',
+    label: 'Gemini 2.5 Flash Lite',
     description: 'Analyze uploaded images, charts, and screenshots',
   },
 ] as const;
@@ -47,7 +47,7 @@ export type ModelId = (typeof ALL_MODELS)[number]['id'];
 
 export const DEFAULT_CHAT_MODEL: ChatModelId = 'openai/gpt-oss-120b';
 export const DEFAULT_VISION_MODEL: VisionModelId =
-  'google/gemini-2.5-flash-image';
+  'google/gemini-2.5-flash-lite';
 export const DEFAULT_IMAGE_GEN_MODEL: ImageGenModelId = 'bfl/flux-kontext-pro';
 
 // Legacy alias — used by app/api/chat/route.ts

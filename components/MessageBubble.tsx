@@ -306,7 +306,7 @@ export default function MessageBubble({
                   }}
                 >
                   {fileParts.map((part, i) =>
-                    part.mediaType.startsWith('image/') ? (
+                    part.mediaType.startsWith('image/') && part.url ? (
                       <Box
                         key={i}
                         component="img"

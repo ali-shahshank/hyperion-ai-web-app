@@ -6,12 +6,28 @@ import {
   createUIMessageStreamResponse,
   toUIMessageStream,
 } from 'ai';
-import { DEFAULT_CHAT_MODEL, isAllowedModel } from '@/lib/models';
+import {
+  DEFAULT_CHAT_MODEL,
+  DEFAULT_VISION_MODEL,
+  isAllowedModel,
+} from '@/lib/models';
 
 export const maxDuration = 60;
 
 const MAX_MESSAGES = 50;
-const MAX_PAYLOAD_BYTES = 50 * 1024 * 1024; // file upload size
+const MAX_PAYLOAD_BYTES = 50 * 1024 * 1024;
+const MAX_FILE_BYTES = 10 * 1024 * 1024;
+
+const ALLOWED_MEDIA_TYPES = new Set([
+  'image/jpeg',
+  'image/png',
+  'image/gif',
+  'image/webp',
+  'application/pdf',
+  'text/plain',
+  'text/csv',
+  'text/markdown',
+]);
 
 function errorResponse(message: string, status: number): Response {
   return new Response(JSON.stringify({ error: message }), {
@@ -69,15 +85,52 @@ export async function POST(req: Request) {
     return errorResponse('Request payload too large', 413);
   }
 
+  // ── File validation ───────────────────────────────────────────────────────
+  for (const message of messages) {
+    for (const part of message.parts ?? []) {
+      if (part.type !== 'file') continue;
+      const { mediaType, url } = part as {
+        type: 'file';
+        mediaType: string;
+        url: string;
+      };
+
+      if (!ALLOWED_MEDIA_TYPES.has(mediaType)) {
+        return errorResponse(`File type not allowed: ${mediaType}`, 400);
+      }
+
+      // data URLs are base64-encoded — decoded size ≈ base64Length × 0.75
+      const base64 = typeof url === 'string' ? (url.split(',')[1] ?? '') : '';
+      if (Math.ceil(base64.length * 0.75) > MAX_FILE_BYTES) {
+        return errorResponse('File exceeds 10 MB limit', 400);
+      }
+    }
+  }
+
+  // ── Vision routing ────────────────────────────────────────────────────────
+  const hasFiles = messages.some((m) =>
+    (m.parts ?? []).some((p) => p.type === 'file'),
+  );
+
   // ── Model — 400 for explicit invalid; default only when omitted ───────────
   if (model !== undefined && !isAllowedModel(model)) {
     return errorResponse(`Invalid model: ${model}`, 400);
   }
-  const resolvedModel = model ?? DEFAULT_CHAT_MODEL;
+
+  const resolvedModel = hasFiles
+    ? DEFAULT_VISION_MODEL
+    : (model ?? DEFAULT_CHAT_MODEL);
 
   // ── Stream ────────────────────────────────────────────────────────────────
   try {
-    const modelMessages = await convertToModelMessages(messages);
+    const sanitized = messages.map((m) => ({
+      ...m,
+      parts: (m.parts ?? []).filter(
+        (p) => p.type !== 'file' || !!(p as { url?: string }).url,
+      ),
+    }));
+
+    const modelMessages = await convertToModelMessages(sanitized);
 
     const result = streamText({
       model: resolvedModel,

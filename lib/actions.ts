@@ -112,12 +112,14 @@ export async function createMessage({
   content,
   model,
   tokens,
+  attachments,
 }: {
   chatId: string;
   role: 'user' | 'assistant' | 'system';
   content: string;
   model?: string;
   tokens?: number;
+  attachments?: { filename: string; mediaType: string }[];
 }) {
   const supabase = await createClient();
   const {
@@ -127,7 +129,15 @@ export async function createMessage({
 
   const { data, error } = await supabase
     .from('messages')
-    .insert({ chat_id: chatId, user_id: user.id, role, content, model, tokens })
+    .insert({
+      chat_id: chatId,
+      user_id: user.id,
+      role,
+      content,
+      model,
+      tokens,
+      attachments: attachments ?? null,
+    })
     .select()
     .single();
   if (error) return { error: error.message };

@@ -64,6 +64,8 @@ export default function ProductPage() {
             loading="eager"
             height={460}
             width={800}
+            style={{ objectFit: 'cover' }}
+            loading="eager"
           />
         </Box>
       </Box>

@@ -8,7 +8,6 @@ import ListItem from '@mui/material/ListItem';
 import ListItemButton from '@mui/material/ListItemButton';
 import ListItemIcon from '@mui/material/ListItemIcon';
 import ListItemText from '@mui/material/ListItemText';
-import Button from '@mui/material/Button';
 import Link from 'next/link';
 import type { User } from '@supabase/supabase-js';
 import type { Page } from './Nav';
@@ -82,7 +81,7 @@ export default function AppDrawer({
                 label="Chat Now"
                 href="/chat"
               />
-              <ButtonTertiary
+              <ButtonPrimaryOutline
                 fullWidth
                 label="Sign Out"
                 onClick={onSignOut}
@@ -95,7 +94,7 @@ export default function AppDrawer({
                 label="Chat Now"
                 href="/sign-in"
               />
-              <ButtonTertiary
+              <ButtonPrimaryOutline
                 fullWidth
                 label="Sign Up"
                 href="/sign-up"

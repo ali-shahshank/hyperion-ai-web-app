@@ -73,11 +73,14 @@ export default async function RootLayout({
   return (
     <html lang="en">
       <body>
+        <InitColorSchemeScript
+          attribute="class"
+          defaultMode="system"
+        />
         <AppRouterCacheProvider options={{ nonce }}>
-          <ThemeProvider theme={theme}>
-            <CssBaseline />
+          <Providers>
             <Suspense fallback={<Loading />}>{children}</Suspense>
-          </ThemeProvider>
+          </Providers>
         </AppRouterCacheProvider>
         <Analytics />
         <SpeedInsights />

@@ -9,11 +9,10 @@ export default function ButtonSecondary({ label, ...props }: AppButtonProps) {
   return (
     <Button
       variant="contained"
+      color="secondary"
       size="medium"
+      sx={{ borderRadius: 8 }}
       {...props}
-      sx={{
-        borderRadius: 8,
-      }}
     >
       {label}
     </Button>

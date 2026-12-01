@@ -1,4 +1,5 @@
 'use client';
+
 import * as React from 'react';
 import AppBar from '@mui/material/AppBar';
 import Box from '@mui/material/Box';
@@ -18,10 +19,11 @@ import { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import type { User } from '@supabase/supabase-js';
 import AppDrawer from './Drawer';
-import ButtonPrimary from './ButtonPrimary';
-import ButtonStandard from './ButtonStandard';
-import ButtonTertiary from './ButtonTertiary';
+import ButtonPrimaryOutline from './ButtonPrimaryOutline';
 import Image from 'next/image';
+import LightModeIcon from '@mui/icons-material/LightMode';
+import DarkModeIcon from '@mui/icons-material/DarkMode';
+import { useColorScheme } from '@mui/material/styles';
 
 export interface Page {
   title: string;
@@ -41,7 +43,22 @@ export default function ResponsiveAppBar() {
   const [user, setUser] = useState<User | null>(null);
   const router = useRouter();
   const supabase = createClient();
+  const { mode, systemMode, setMode } = useColorScheme();
+  const [mounted, setMounted] = useState(false);
 
+  // theme toggle
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  // current mode
+  const currentMode = mode === 'system' ? systemMode : mode;
+
+  const toggleTheme = () => {
+    setMode(currentMode === 'dark' ? 'light' : 'dark');
+  };
+
+  // supabase
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => setUser(data.user));
 
@@ -54,6 +71,7 @@ export default function ResponsiveAppBar() {
     return () => subscription.unsubscribe();
   }, []);
 
+  // handle sign-out
   const handleSignOut = async () => {
     await supabase.auth.signOut();
     router.push('/');
@@ -62,18 +80,18 @@ export default function ResponsiveAppBar() {
 
   return (
     <AppBar
-      position="relative"
+      position="fixed"
       sx={{
         p: 0,
         mb: 0,
-        bgcolor: 'var(--background-primary)',
         dropShadow: 'none',
         boxShadow: 'none',
+        backgroundColor: 'background.paper',
       }}
     >
       <Container
         maxWidth="xl"
-        sx={{ p: 0, m: 0 }}
+        sx={{ p: 0, m: 0, backgroundColor: 'background.paper' }}
       >
         <Toolbar
           disableGutters
@@ -82,6 +100,7 @@ export default function ResponsiveAppBar() {
             justifyContent: 'space-between',
             m: 0,
             p: { xs: '16px', sm: '0px', md: '0px' },
+            backgroundColor: 'background.paper',
           }}
         >
           {/* Logo */}
@@ -124,11 +143,9 @@ export default function ResponsiveAppBar() {
                 component={Link}
                 href={page.link}
                 sx={{
-                  fontSize: '16px',
-                  textTransform: 'none',
-                  fontWeight: 400,
-                  color: 'black',
-                  '&:hover': { bgcolor: 'rgba(0,0,0,0.04)' },
+                  color: 'text.secondary',
+                  letterSpacing: '1px',
+                  '&:hover': { background: 'rgba(0,0,0,0.04)' },
                 }}
               >
                 {page.title}
@@ -146,24 +163,41 @@ export default function ResponsiveAppBar() {
               gap: 1,
             }}
           >
+            {/* Them toggle button */}
+            <IconButton
+              sx={{ color: 'text.primary' }}
+              onClick={toggleTheme}
+              disabled={!mounted || !currentMode}
+              aria-label={
+                mounted && currentMode === 'dark'
+                  ? 'Switch to light mode'
+                  : 'Switch to dark mode'
+              }
+            >
+              {mounted && currentMode === 'dark' ? (
+                <LightModeIcon />
+              ) : (
+                <DarkModeIcon />
+              )}
+            </IconButton>
             {user ? (
               <>
-                <ButtonStandard
-                  label="Chat Now"
+                <ButtonPrimaryOutline
+                  label="Start Chat"
                   href="/chat"
                 />
-                <ButtonTertiary
+                {/* <ButtonPrimaryOutline
                   label="Sign Out"
                   onClick={handleSignOut}
-                />
+                /> */}
               </>
             ) : (
               <>
-                <ButtonStandard
+                {/* <ButtonStandard
                   label="Sign In"
                   href="/sign-in"
-                />
-                <ButtonPrimary
+                /> */}
+                <ButtonPrimaryOutline
                   label="Get Started"
                   href="/sign-up"
                 />
@@ -173,6 +207,26 @@ export default function ResponsiveAppBar() {
 
           {/* Mobile Hamburger */}
           <Box sx={{ display: { xs: 'flex', md: 'none' } }}>
+            {/* Theme toggle */}
+            <IconButton
+              onClick={toggleTheme}
+              disabled={!mounted || !currentMode}
+              aria-label={
+                mounted && currentMode === 'dark'
+                  ? 'Switch to light mode'
+                  : 'Switch to dark mode'
+              }
+              // sx={{
+              //   color: 'text.primary',
+              // }}
+            >
+              {mounted && currentMode === 'dark' ? (
+                <LightModeIcon />
+              ) : (
+                <DarkModeIcon />
+              )}
+            </IconButton>
+            {/* hanburger icon */}
             <IconButton
               onClick={() => setDrawerOpen(true)}
               aria-label="Open navigation menu"

@@ -10,8 +10,8 @@ export default function ButtonPrimary({ label, ...props }: AppButtonProps) {
     <Button
       variant="contained"
       size="medium"
-      {...props}
       sx={{ borderRadius: 8 }}
+      {...props}
     >
       {label}
     </Button>

@@ -17,6 +17,8 @@ import {
   getMessages,
 } from '@/lib/actions';
 import { DEFAULT_CHAT_MODEL } from '@/lib/models';
+import { createClient } from '@/lib/supabase/client';
+import { uploadChatFile } from '@/lib/uploadChatFile';
 
 interface ChatPageProps {
   params: Promise<{ id: string }>;
@@ -31,7 +33,9 @@ interface DbMessage {
   role: 'user' | 'assistant';
   content: string;
   created_at: string | null;
-  attachments?: { filename: string; mediaType: string }[] | null;
+  attachments?:
+    | { filename: string; mediaType: string; storageUrl?: string }[]
+    | null;
 }
 
 async function filesToParts(files: File[]) {
@@ -96,23 +100,39 @@ export default function ChatConversationPage({ params }: ChatPageProps) {
 
   const isLoading = chatStatus === 'submitted' || chatStatus === 'streaming';
 
-  // handle submit
   const handleSubmit = useCallback(
     async (content: string, files: File[] = []) => {
       setError(null);
       try {
         const fileParts = files.length > 0 ? await filesToParts(files) : [];
 
-        const attachmentMeta = fileParts.map(({ filename, mediaType }) => ({
-          filename,
-          mediaType,
+        // Upload to storage and get persistent URLs
+        let storageUrls: string[] = [];
+        if (files.length > 0) {
+          const supabase = createClient();
+          const {
+            data: { user },
+          } = await supabase.auth.getUser();
+          if (user) {
+            storageUrls = await Promise.all(
+              files.map((f) => uploadChatFile(f, user.id, id)),
+            );
+          }
+        }
+
+        const attachmentMeta = fileParts.map((p, i) => ({
+          filename: p.filename,
+          mediaType: p.mediaType,
+          storageUrl: storageUrls[i],
         }));
+
         await createMessage({
           chatId: id,
           role: 'user',
           content,
           attachments: attachmentMeta.length > 0 ? attachmentMeta : undefined,
         });
+
         sendMessage({
           role: 'user',
           parts: [...fileParts, { type: 'text', text: content }],
@@ -125,6 +145,7 @@ export default function ChatConversationPage({ params }: ChatPageProps) {
     [id, sendMessage],
   );
 
+  // handle Edit
   const handleEdit = useCallback(
     async (messageId: string, newContent: string) => {
       const idx = messages.findIndex((m) => m.id === messageId);
@@ -136,6 +157,7 @@ export default function ChatConversationPage({ params }: ChatPageProps) {
     [messages, setMessages, handleSubmit],
   );
 
+  // handle Regenerate
   const handleRegenerate = useCallback(async () => {
     const lastUserIdx = messages.reduceRight(
       (found, msg, i) => (found !== -1 ? found : msg.role === 'user' ? i : -1),
@@ -176,7 +198,7 @@ export default function ChatConversationPage({ params }: ChatPageProps) {
                   type: 'file' as const,
                   filename: a.filename,
                   mediaType: a.mediaType,
-                  url: '',
+                  url: a.storageUrl ?? '',
                 })),
                 { type: 'text' as const, text: msg.content },
               ],

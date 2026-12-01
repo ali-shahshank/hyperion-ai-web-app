@@ -119,7 +119,7 @@ export async function createMessage({
   content: string;
   model?: string;
   tokens?: number;
-  attachments?: { filename: string; mediaType: string }[];
+  attachments?: { filename: string; mediaType: string; storageUrl?: string }[];
 }) {
   const supabase = await createClient();
   const {

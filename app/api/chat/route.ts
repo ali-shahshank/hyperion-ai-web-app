@@ -73,6 +73,7 @@ export async function POST(req: Request) {
   if (!Array.isArray(messages) || messages.length === 0) {
     return errorResponse('messages must be a non-empty array', 400);
   }
+
   if (messages.length > MAX_MESSAGES) {
     return errorResponse(`Message limit exceeded (max ${MAX_MESSAGES})`, 400);
   }

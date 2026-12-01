@@ -20,7 +20,7 @@ export const VISION_MODELS = [
   {
     id: 'google/gemini-2.5-flash-lite',
     label: 'Gemini 2.5 Flash Lite',
-    description: 'Analyze uploaded images, charts, and screenshots',
+    description: 'Analyze uploaded images, charts, documents and screenshots',
   },
 ] as const;
 

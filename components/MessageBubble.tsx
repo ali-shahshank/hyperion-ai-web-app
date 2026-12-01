@@ -18,6 +18,7 @@ import ReplayIcon from '@mui/icons-material/Replay';
 import CloseIcon from '@mui/icons-material/Close';
 import InsertDriveFileIcon from '@mui/icons-material/InsertDriveFile';
 import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
+import AttachmentPreviewModal from '@/components/AttachmentPreviewModal';
 
 interface FilePart extends Record<string, unknown> {
   type: 'file';
@@ -121,9 +122,10 @@ export default function MessageBubble({
   onEdit,
   onRegenerate,
 }: MessageBubbleProps) {
+  // State variables
   const isUser = message.role === 'user';
   const time = formatTime(message.createdAt);
-
+  const [selectedFile, setSelectedFile] = useState<FilePart | null>(null);
   const fileParts = (message.parts ?? []).filter(
     (p): p is FilePart => p.type === 'file',
   );
@@ -312,6 +314,7 @@ export default function MessageBubble({
                         component="img"
                         src={part.url}
                         alt={part.filename ?? 'attachment'}
+                        onClick={() => setSelectedFile(part)}
                         sx={{
                           maxWidth: 260,
                           maxHeight: 200,
@@ -319,6 +322,7 @@ export default function MessageBubble({
                           objectFit: 'contain',
                           border: '1px solid',
                           borderColor: 'divider',
+                          cursor: 'pointer',
                         }}
                       />
                     ) : (
@@ -333,7 +337,8 @@ export default function MessageBubble({
                           )
                         }
                         label={part.filename ?? part.mediaType}
-                        sx={{ fontSize: 12, maxWidth: 200 }}
+                        onClick={() => setSelectedFile(part)}
+                        sx={{ fontSize: 12, maxWidth: 200, cursor: 'pointer' }}
                       />
                     ),
                   )}
@@ -486,10 +491,17 @@ export default function MessageBubble({
           </Box>
         )}
       </Box>
-
       {showDivider && (
         <Divider sx={{ mx: { xs: 2, md: 4 }, my: 0.5, opacity: 0.4 }} />
       )}
+      {/* AttachmentPreviewModal */}
+      <AttachmentPreviewModal
+        open={!!selectedFile}
+        onClose={() => setSelectedFile(null)}
+        filename={selectedFile?.filename}
+        mediaType={selectedFile?.mediaType ?? ''}
+        url={selectedFile?.url ?? ''}
+      />
     </>
   );
 }

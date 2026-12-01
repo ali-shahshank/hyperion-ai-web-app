@@ -3,11 +3,12 @@ import type { Metadata, Viewport } from 'next';
 import { AppRouterCacheProvider } from '@mui/material-nextjs/v15-appRouter';
 import { Analytics } from '@vercel/analytics/next';
 import { SpeedInsights } from '@vercel/speed-insights/next';
-import InitColorSchemeScript from '@mui/material/InitColorSchemeScript';
+import theme from '@/app/theme/theme';
+import { ThemeProvider } from '@mui/material/styles';
 import { Suspense } from 'react';
 import Loading from './loading';
 import WebVitals from '@/components/WebVitals';
-import Providers from './providers';
+import CssBaseline from '@mui/material/CssBaseline';
 import './globals.css';
 import '@fontsource/roboto/300.css';
 import '@fontsource/roboto/400.css';
@@ -23,7 +24,7 @@ export const metadata: Metadata = {
     template: '%s | Hyperion AI',
   },
   description:
-    'The AI workspace built for knowledge workers. Automate meetings, emails, and documents into structured output.',
+    'A converged AI workspace for knowledge workers. Automate meetings, emails, and documents into structured action plans.',
   robots: {
     index: true,
     follow: true,
@@ -32,7 +33,8 @@ export const metadata: Metadata = {
     type: 'website',
     siteName: 'Hyperion AI',
     title: 'Hyperion AI',
-    description: 'The AI workspace built for knowledge workers.',
+    description:
+      'A converged AI workspace for knowledge workers. Automate meetings, emails, and documents into structured action plans.',
     images: [
       {
         url: '/og-image.png',
@@ -45,7 +47,8 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'Hyperion AI',
-    description: 'The AI workspace built for knowledge workers.',
+    description:
+      'A converged AI workspace built for knowledge workers. Automate meetings, emails, and documents into structured action plans.',
     images: ['/og-image.png'],
   },
 };

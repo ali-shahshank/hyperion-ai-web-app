@@ -1,3 +1,5 @@
+'use client';
+
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import CardMedia from '@mui/material/CardMedia';
@@ -34,8 +36,15 @@ const cardData: FeatureCardItem[] = [
     href: '/',
     title: 'Document Understanding',
     description:
-      'Seamlessly extract data from documents and images, restructure, analyze, and export results.',
+      'Seamlessly extract data from documents and images. Analyze and export results.',
   },
+  // {
+  //   image: '/simple.png',
+  //   href: '/',
+  //   title: 'Create Action Items',
+  //   description:
+  //     'Increase productivity by automating task creation, enabling you to focus on what matters most.',
+  // },
 ];
 
 // Single card component
@@ -64,12 +73,7 @@ function FeatureCard({ image, href, title, description }: FeatureCardItem) {
           >
             {title}
           </Typography>
-          <Typography
-            variant="body2"
-            sx={{ color: 'var(--text-secondary)' }}
-          >
-            {description}
-          </Typography>
+          <Typography variant="body2">{description}</Typography>
         </CardContent>
       </CardActionArea>
     </Card>
@@ -81,7 +85,7 @@ export default function FeatureCardGrid() {
   return (
     <Grid
       container
-      spacing="16px"
+      spacing={{ xs: 2, sm: 2, md: 2, lg: 2 }}
       sx={{
         px: { xs: '0px', sm: '0px', md: '64px' },
         py: { xs: '0px', sm: '0px', md: '0px' },
@@ -90,7 +94,7 @@ export default function FeatureCardGrid() {
       {cardData.map((card) => (
         <Grid
           key={card.title}
-          size={{ xs: 12, sm: 6, md: 4 }}
+          size={{ xs: 12, sm: 6, md: 4, lg: 4 }}
         >
           <FeatureCard {...card} />
         </Grid>

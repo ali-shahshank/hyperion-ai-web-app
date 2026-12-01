@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest } from 'next/server';
 import { updateSession } from '@/lib/supabase/proxy';
 
 const isDev = process.env.NODE_ENV === 'development';

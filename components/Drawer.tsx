@@ -12,7 +12,7 @@ import Link from 'next/link';
 import type { User } from '@supabase/supabase-js';
 import type { Page } from './Nav';
 import ButtonPrimary from './ButtonPrimary';
-import ButtonPrimaryOutline from './ButtonPrimaryOutline';
+import ButtonTertiary from './ButtonTertiary';
 
 interface AppDrawerProps {
   open: boolean;

@@ -56,15 +56,8 @@ export default function SignUp() {
 
   return (
     <>
-      {' '}
       <Nav />
-      <Box
-        sx={{
-          minHeight: '100vh',
-          bgcolor: 'var(--white)',
-          color: 'var(--text-primary)',
-        }}
-      >
+      <Box>
         <Box
           component="main"
           sx={{
@@ -89,8 +82,6 @@ export default function SignUp() {
               alignItems: 'center',
               gap: '24px',
               p: '24px',
-              bgcolor: 'var(--background-primary)',
-              border: '1px solid var(--stroke-dark)',
               borderRadius: '16px',
               boxShadow:
                 '0px 1px 5px rgba(0,0,0,0.12), 0px 2px 2px rgba(0,0,0,0.14), 0px 3px 1px -2px rgba(0,0,0,0.2)',
@@ -217,7 +208,6 @@ export default function SignUp() {
 
             <Typography
               sx={{
-                color: 'var(--text-secondary)',
                 fontSize: '14px',
                 textAlign: 'center',
               }}
@@ -227,7 +217,7 @@ export default function SignUp() {
                 href="/policy"
                 style={{
                   fontWeight: 600,
-                  color: 'inherit',
+
                   textDecoration: 'underline',
                 }}
               >
@@ -235,13 +225,11 @@ export default function SignUp() {
               </Link>{' '}
             </Typography>
 
-            <Typography
-              sx={{ fontSize: '14px', color: 'var(--text-secondary)' }}
-            >
+            <Typography sx={{ fontSize: '14px' }}>
               Already have an account?{' '}
               <Link
                 href="/sign-in"
-                style={{ fontWeight: 600, color: 'inherit' }}
+                style={{ fontWeight: 600 }}
               >
                 Sign In
               </Link>

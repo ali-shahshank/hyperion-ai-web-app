@@ -1,6 +1,6 @@
 @import 'tailwindcss';
 
-:root {
+/* :root {
   --background-primary: #f9f9f9;
   --background-secondary: #212222;
   --background-tertiary: rgba(0, 0, 0, 0.7);
@@ -17,4 +17,4 @@
   --text-light-disabled: rgba(255, 255, 255, 0.38);
   --stroke-dark: rgba(0, 0, 0, 0.12);
   --stroke-light: rgba(255, 255, 255, 0.38);
-}
+} */

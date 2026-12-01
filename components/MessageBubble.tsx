@@ -273,7 +273,6 @@ export default function MessageBubble({
                       }
                       aria-label="Save and resubmit"
                       sx={{
-                        bgcolor: 'text.primary',
                         color: 'background.paper',
                         width: 28,
                         height: 28,
@@ -349,7 +348,6 @@ export default function MessageBubble({
               {message.content && (
                 <Box
                   sx={{
-                    bgcolor: 'grey.200',
                     borderRadius: '16px 16px 4px 16px',
                     px: 2,
                     py: 1.5,

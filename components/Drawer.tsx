@@ -45,7 +45,6 @@ export default function AppDrawer({
           height: '100%',
           display: 'flex',
           flexDirection: 'column',
-          bgcolor: 'var(--background-primary)',
         }}
         onClick={onClose}
         onKeyDown={handleKeyDown}

@@ -52,7 +52,7 @@ const openedMixin = (theme: Theme): CSSObject => ({
     duration: theme.transitions.duration.enteringScreen,
   }),
   overflowX: 'hidden',
-  backgroundColor: theme.palette.background.paper,
+  backgroundColor: 'background.paper',
   display: 'flex',
   flexDirection: 'column',
   '& .MuiListSubheader-root': {
@@ -61,7 +61,7 @@ const openedMixin = (theme: Theme): CSSObject => ({
     textTransform: 'uppercase',
     letterSpacing: '0.08em',
     color: theme.palette.text.secondary,
-    backgroundColor: theme.palette.background.paper,
+    backgroundColor: 'background.paper',
     lineHeight: '2rem',
     paddingLeft: 16,
   },
@@ -74,7 +74,7 @@ const closedMixin = (theme: Theme): CSSObject => ({
   }),
   overflowX: 'hidden',
   width: `calc(${theme.spacing(9)} + 1px)`,
-  backgroundColor: theme.palette.background.paper,
+  backgroundColor: 'background.paper',
   display: 'flex',
   flexDirection: 'column',
 });
@@ -285,10 +285,19 @@ export default function ChatSidebar({
           alignItems: 'center',
           justifyContent: expanded ? 'space-between' : 'center',
           p: 1,
+          backgroundColor: 'background.paper',
         }}
       >
         {expanded && (
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, pl: 0.5 }}>
+          <Box
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 1,
+              pl: 0.5,
+              backgroundColor: 'background.paper',
+            }}
+          >
             <Image
               src="/logo-mark.png"
               alt="logo-mark"
@@ -318,154 +327,147 @@ export default function ChatSidebar({
           </IconButton>
         </Tooltip>
       </Box>
-
-      {/* Nav Items */}
-      <List sx={{ py: 1 }}>
-        {navItems.map((item) => {
-          const active = pathname === item.href;
-          return (
-            <ListItem
-              key={item.label}
-              disablePadding
-              sx={{ display: 'block' }}
-            >
-              <Tooltip
-                title={expanded ? '' : item.label}
-                placement="right"
-                arrow
+      <Box sx={{ backgroundColor: 'background.paper' }}>
+        {/* Nav Items */}
+        <List sx={{ py: 1, backgroundColor: 'background.paper' }}>
+          {navItems.map((item) => {
+            const active = pathname === item.href;
+            return (
+              <ListItem
+                key={item.label}
+                disablePadding
+                sx={{ display: 'block' }}
               >
-                <ListItemButton
-                  selected={active}
-                  onClick={() => {
-                    if (item.label === 'Search') {
-                      setSearchOpen(true);
-                      return;
-                    }
-                    router.push(item.href);
-                  }}
-                  sx={[
-                    { m: 0, py: '4px' },
-                    expanded
-                      ? { justifyContent: 'initial' }
-                      : { justifyContent: 'center' },
-                  ]}
+                <Tooltip
+                  title={expanded ? '' : item.label}
+                  placement="right"
+                  arrow
                 >
-                  <ListItemIcon
+                  <ListItemButton
+                    selected={active}
+                    onClick={() => {
+                      if (item.label === 'Search') {
+                        setSearchOpen(true);
+                        return;
+                      }
+                      router.push(item.href);
+                    }}
                     sx={[
-                      { minWidth: 0, justifyContent: 'center', px: 1 },
-                      expanded ? { mr: 1.5 } : { mr: 0 },
+                      { m: 0, py: '4px' },
+                      expanded
+                        ? { justifyContent: 'initial' }
+                        : { justifyContent: 'center' },
                     ]}
                   >
-                    {item.icon}
-                  </ListItemIcon>
-                  <ListItemText
-                    primary={item.label}
-                    sx={[expanded ? { opacity: 1 } : { opacity: 0 }]}
-                  />
-                </ListItemButton>
-              </Tooltip>
-            </ListItem>
-          );
-        })}
-      </List>
-
-      <Divider sx={{ mx: 1, my: 1 }} />
-
-      {/* Recent Chats */}
-      <List
-        sx={{
-          display: expanded ? 'flex' : 'none',
-          flexDirection: 'column',
-          overflowY: 'auto',
-          overflowX: 'hidden',
-        }}
-        subheader={expanded && <ListSubheader>Recent Chats</ListSubheader>}
-      >
-        {recentChats.slice(0, 6).map((chat) => {
-          const chatActive = pathname === `/chat/${chat.id}`;
-          const isRenaming = renamingChatId === chat.id;
-          const isHovered = hoveredChatId === chat.id;
-
-          return (
-            <ListItem
-              key={chat.id}
-              disablePadding
-              sx={{ display: 'block' }}
-              onMouseEnter={() => setHoveredChatId(chat.id)}
-              onMouseLeave={() => setHoveredChatId(null)}
-            >
-              <ListItemButton
-                selected={chatActive && !isRenaming}
-                onClick={() => {
-                  if (!isRenaming) handleNav(`/chat/${chat.id}`);
-                }}
-                sx={{
-                  py: 0,
-                  pr: 0.5,
-                  justifyContent: 'initial',
-                  // prevent blue selected highlight while renaming
-                  ...(isRenaming && { bgcolor: 'transparent !important' }),
-                }}
-              >
-                {isRenaming ? (
-                  <InputBase
-                    inputRef={renameInputRef}
-                    value={renameValue}
-                    onChange={(e) => setRenameValue(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault();
-                        void handleRenameSubmit();
-                      }
-                      if (e.key === 'Escape') handleRenameCancel();
-                    }}
-                    onBlur={() => void handleRenameSubmit()}
-                    onClick={(e) => e.stopPropagation()}
-                    fullWidth
-                    sx={{
-                      fontSize: 14,
-                      px: 1,
-                      py: 0.25,
-                      border: '1px solid',
-                      borderColor: 'primary.main',
-                      borderRadius: 1,
-                      '& input': { p: 0 },
-                    }}
-                  />
-                ) : (
-                  <>
+                    <ListItemIcon
+                      sx={[
+                        { minWidth: 0, justifyContent: 'center', px: 1 },
+                        expanded ? { mr: 1.5 } : { mr: 0 },
+                      ]}
+                    >
+                      {item.icon}
+                    </ListItemIcon>
                     <ListItemText
-                      primary={chat.title}
-                      slotProps={{
-                        primary: {
-                          noWrap: true,
-                          sx: { fontSize: 14, color: 'text.secondary' },
-                        },
+                      primary={item.label}
+                      sx={[expanded ? { opacity: 1 } : { opacity: 0 }]}
+                    />
+                  </ListItemButton>
+                </Tooltip>
+              </ListItem>
+            );
+          })}
+        </List>
+
+        <Divider sx={{ mx: 1, my: 1 }} />
+
+        {/* Recent Chats */}
+        <List
+          subheader={expanded && <ListSubheader>Recent Chats</ListSubheader>}
+        >
+          {recentChats.slice(0, 6).map((chat) => {
+            const chatActive = pathname === `/chat/${chat.id}`;
+            const isRenaming = renamingChatId === chat.id;
+            const isHovered = hoveredChatId === chat.id;
+
+            return (
+              <ListItem
+                key={chat.id}
+                disablePadding
+                sx={{ display: 'block' }}
+                onMouseEnter={() => setHoveredChatId(chat.id)}
+                onMouseLeave={() => setHoveredChatId(null)}
+              >
+                <ListItemButton
+                  selected={chatActive && !isRenaming}
+                  onClick={() => {
+                    if (!isRenaming) handleNav(`/chat/${chat.id}`);
+                  }}
+                  sx={{
+                    py: 0,
+                    pr: 0.5,
+                    justifyContent: 'initial',
+                    ...(isRenaming && { bgcolor: 'transparent !important' }),
+                  }}
+                >
+                  {isRenaming ? (
+                    <InputBase
+                      inputRef={renameInputRef}
+                      value={renameValue}
+                      onChange={(e) => setRenameValue(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          void handleRenameSubmit();
+                        }
+                        if (e.key === 'Escape') handleRenameCancel();
+                      }}
+                      onBlur={() => void handleRenameSubmit()}
+                      onClick={(e) => e.stopPropagation()}
+                      fullWidth
+                      sx={{
+                        fontSize: 14,
+                        px: 1,
+                        py: 0.25,
+                        border: '1px solid',
+                        borderColor: 'primary.main',
+                        borderRadius: 1,
+                        '& input': { p: 0 },
                       }}
                     />
-                    {isHovered && (
-                      <IconButton
-                        size="small"
-                        onClick={(e) => handleChatMenuOpen(e, chat.id)}
-                        aria-label="Chat options"
-                        sx={{
-                          flexShrink: 0,
-                          width: 24,
-                          height: 24,
-                          color: 'text.secondary',
+                  ) : (
+                    <>
+                      <ListItemText
+                        primary={chat.title}
+                        slotProps={{
+                          primary: {
+                            noWrap: true,
+                            sx: { fontSize: 14, color: 'text.secondary' },
+                          },
                         }}
-                      >
-                        <MoreVertIcon sx={{ fontSize: 16 }} />
-                      </IconButton>
-                    )}
-                  </>
-                )}
-              </ListItemButton>
-            </ListItem>
-          );
-        })}
-      </List>
-
+                      />
+                      {isHovered && (
+                        <IconButton
+                          size="small"
+                          onClick={(e) => handleChatMenuOpen(e, chat.id)}
+                          aria-label="Chat options"
+                          sx={{
+                            flexShrink: 0,
+                            width: 24,
+                            height: 24,
+                            color: 'text.secondary',
+                          }}
+                        >
+                          <MoreVertIcon sx={{ fontSize: 16 }} />
+                        </IconButton>
+                      )}
+                    </>
+                  )}
+                </ListItemButton>
+              </ListItem>
+            );
+          })}
+        </List>
+      </Box>
       {/* User Card */}
       <Box
         sx={{

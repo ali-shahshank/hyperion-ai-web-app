@@ -2,6 +2,7 @@
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import Link from '@mui/material/Link';
+import Divider from '@mui/material/Divider';
 
 const productLinks = [
   { name: 'Product', icon: '', href: '/product' },
@@ -36,7 +37,7 @@ function FooterLinks({
           component="a"
           href={link.href}
           sx={{
-            color: 'var(--text-light-secondary)',
+            color: 'text.secondary',
             fontSize: '16px',
             fontWeight: 400,
             lineHeight: 'normal',
@@ -71,7 +72,7 @@ export default function Footer() {
         px: { xs: '16px', sm: '24px' },
         pt: '32px',
         pb: '24px',
-        bgcolor: 'var(--black)',
+        backgroundColor: '#f4f4f4',
       }}
     >
       <Box
@@ -105,52 +106,51 @@ export default function Footer() {
             width: '100%',
             height: '2px',
             flexShrink: 0,
-            bgcolor: 'var(--text-light-secondary)',
+            bgcolor: 'black',
           }}
         />
-
-        <Box
+      </Box>
+      <Box
+        sx={{
+          width: '100%',
+          display: 'flex',
+          flexDirection: { xs: 'column', sm: 'row' },
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: { xs: '16px', sm: '24px' },
+        }}
+      >
+        <Typography
           sx={{
-            width: '100%',
-            display: 'flex',
-            flexDirection: { xs: 'column', sm: 'row' },
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: { xs: '16px', sm: '24px' },
+            color: 'text.primary',
+            fontSize: { xs: '8px', sm: '12px', md: '12px' },
+            fontWeight: 400,
+            lineHeight: 1,
+            whiteSpace: 'nowrap',
           }}
+        >
+          All rights reserved © Hyperion AI 2026
+        </Typography>
+        <Link
+          href="/policy"
+          sx={{ textDecoration: 'none' }}
         >
           <Typography
             sx={{
-              color: 'var(--text-light-secondary)',
+              color: 'text.primary',
               fontSize: { xs: '8px', sm: '12px', md: '12px' },
               fontWeight: 400,
               lineHeight: 1,
+              textDecoration: 'none',
               whiteSpace: 'nowrap',
+              '&:hover': {
+                opacity: 0.7,
+              },
             }}
           >
-            All rights reserved © Hyperion AI 2026
+            Privacy Policy and Terms
           </Typography>
-          <Link
-            href="/policy"
-            sx={{ textDecoration: 'none' }}
-          >
-            <Typography
-              sx={{
-                color: 'var(--text-light-secondary)',
-                fontSize: { xs: '8px', sm: '12px', md: '12px' },
-                fontWeight: 400,
-                lineHeight: 1,
-                textDecoration: 'none',
-                whiteSpace: 'nowrap',
-                '&:hover': {
-                  opacity: 0.7,
-                },
-              }}
-            >
-              Privacy Policy and Terms
-            </Typography>
-          </Link>
-        </Box>
+        </Link>
       </Box>
     </Box>
   );

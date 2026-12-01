@@ -1,3 +1,5 @@
+'use client';
+
 import Button, { ButtonProps } from '@mui/material/Button';
 
 interface ButtonStartIconProps extends Omit<ButtonProps, 'startIcon'> {

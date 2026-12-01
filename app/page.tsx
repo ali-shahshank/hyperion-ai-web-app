@@ -21,8 +21,6 @@ export default function HomePage() {
       <Nav />
       <Hero />
       <Features />
-      <Hero />
-      <Features />
       <Footer />
     </>
   );

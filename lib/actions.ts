@@ -160,6 +160,28 @@ export async function deleteMessage(id: string) {
   return { success: true };
 }
 
+// Delete messages by timestamp
+export async function deleteMessagesFrom(
+  chatId: string,
+  fromCreatedAt: string,
+) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: 'Unauthorized' };
+
+  const { error } = await supabase
+    .from('messages')
+    .delete()
+    .eq('chat_id', chatId)
+    .eq('user_id', user.id)
+    .gte('created_at', fromCreatedAt);
+
+  if (error) return { error: error.message };
+  return { success: true };
+}
+
 // ==========================================
 // UPLOADS
 // ==========================================
@@ -494,6 +516,8 @@ export async function deleteTask(id: string) {
 // ==========================================
 // AUTH
 // ==========================================
+
+// Sign Out
 export async function signOut() {
   const supabase = await createClient();
   await supabase.auth.signOut();

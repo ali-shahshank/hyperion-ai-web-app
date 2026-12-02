@@ -16,21 +16,7 @@ import ImageOutlinedIcon from '@mui/icons-material/ImageOutlined';
 import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
 import { CHAT_MODELS, DEFAULT_CHAT_MODEL } from '@/lib/models';
 
-const ACCEPTED_TYPES = [
-  'image/png',
-  'image/jpeg',
-  'image/webp',
-  'image/gif',
-  'application/pdf',
-  'text/plain',
-  'text/csv',
-  'text/markdown',
-  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-];
-
-const MAX_FILES = 5;
-const MAX_FILE_BYTES = 10 * 1024 * 1024; // 10 MB
+import { ALLOWED_FILE_TYPES, MAX_FILE_BYTES, MAX_FILES } from '@/lib/fileTypes';
 
 function FileChipIcon({ type }: { type: string }) {
   if (type.startsWith('image/'))
@@ -85,10 +71,12 @@ export default function PromptInput({
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const incoming = Array.from(e.target.files ?? []);
-    e.target.value = ''; // reset so same file can be re-added
+    e.target.value = '';
 
     const valid = incoming.filter(
-      (f) => ACCEPTED_TYPES.includes(f.type) && f.size <= MAX_FILE_BYTES,
+      (f) =>
+        (ALLOWED_FILE_TYPES as readonly string[]).includes(f.type) &&
+        f.size <= MAX_FILE_BYTES,
     );
 
     setAttachments((prev) => [...prev, ...valid].slice(0, MAX_FILES));
@@ -158,7 +146,7 @@ export default function PromptInput({
             ref={fileInputRef}
             type="file"
             multiple
-            accept={ACCEPTED_TYPES.join(',')}
+            accept={[...ALLOWED_FILE_TYPES].join(',')}
             onChange={handleFileChange}
             aria-label="File input"
             style={{ display: 'none' }}

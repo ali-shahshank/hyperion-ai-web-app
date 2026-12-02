@@ -10,12 +10,15 @@ import Typography from '@mui/material/Typography';
 import Alert from '@mui/material/Alert';
 import MessageBubble from '@/components/MessageBubble';
 import PromptInput from '@/components/PromptInput';
+
 import {
   createMessage,
   deleteMessage,
   getChat,
   getMessages,
+  deleteMessagesFrom,
 } from '@/lib/actions';
+
 import { DEFAULT_CHAT_MODEL } from '@/lib/models';
 import { createClient } from '@/lib/supabase/client';
 import { uploadChatFile } from '@/lib/uploadChatFile';
@@ -100,38 +103,55 @@ export default function ChatConversationPage({ params }: ChatPageProps) {
 
   const isLoading = chatStatus === 'submitted' || chatStatus === 'streaming';
 
+  // handle Submit
   const handleSubmit = useCallback(
-    async (content: string, files: File[] = []) => {
+    async (
+      content: string,
+      files: File[] = [],
+      prebuiltParts?: {
+        type: 'file';
+        filename: string;
+        mediaType: string;
+        url: string;
+      }[],
+      prebuiltAttachments?: {
+        filename: string;
+        mediaType: string;
+        storageUrl?: string;
+      }[],
+      skipPersist = false,
+    ) => {
       setError(null);
       try {
-        const fileParts = files.length > 0 ? await filesToParts(files) : [];
+        let fileParts = prebuiltParts ?? [];
+        let attachmentMeta = prebuiltAttachments ?? [];
 
-        // Upload to storage and get persistent URLs
-        let storageUrls: string[] = [];
         if (files.length > 0) {
+          fileParts = await filesToParts(files);
           const supabase = createClient();
           const {
             data: { user },
           } = await supabase.auth.getUser();
           if (user) {
-            storageUrls = await Promise.all(
+            const storageUrls = await Promise.all(
               files.map((f) => uploadChatFile(f, user.id, id)),
             );
+            attachmentMeta = fileParts.map((p, i) => ({
+              filename: p.filename,
+              mediaType: p.mediaType,
+              storageUrl: storageUrls[i],
+            }));
           }
         }
 
-        const attachmentMeta = fileParts.map((p, i) => ({
-          filename: p.filename,
-          mediaType: p.mediaType,
-          storageUrl: storageUrls[i],
-        }));
-
-        await createMessage({
-          chatId: id,
-          role: 'user',
-          content,
-          attachments: attachmentMeta.length > 0 ? attachmentMeta : undefined,
-        });
+        if (!skipPersist) {
+          await createMessage({
+            chatId: id,
+            role: 'user',
+            content,
+            attachments: attachmentMeta.length > 0 ? attachmentMeta : undefined,
+          });
+        }
 
         sendMessage({
           role: 'user',
@@ -145,16 +165,48 @@ export default function ChatConversationPage({ params }: ChatPageProps) {
     [id, sendMessage],
   );
 
+  // Extract file parts and attachments from a message
+  function extractFileParts(msg: (typeof messages)[number]) {
+    return (
+      msg.parts as Array<Record<string, unknown> & { type: string }>
+    ).filter(
+      (
+        p,
+      ): p is {
+        type: 'file';
+        filename: string;
+        mediaType: string;
+        url: string;
+      } => p.type === 'file',
+    );
+  }
+
   // handle Edit
   const handleEdit = useCallback(
     async (messageId: string, newContent: string) => {
       const idx = messages.findIndex((m) => m.id === messageId);
       if (idx === -1) return;
-      await Promise.all(messages.slice(idx).map((m) => deleteMessage(m.id)));
+      const msg = messages[idx];
+      const createdAt = (msg.metadata as MessageMetadata | undefined)
+        ?.createdAt;
+      if (createdAt) await deleteMessagesFrom(id, createdAt);
       setMessages(messages.slice(0, idx));
-      await handleSubmit(newContent);
+
+      const existingFileParts = extractFileParts(msg);
+      const existingAttachments = existingFileParts.map((p) => ({
+        filename: p.filename,
+        mediaType: p.mediaType,
+        storageUrl: p.url.startsWith('data:') ? undefined : p.url,
+      }));
+
+      await handleSubmit(
+        newContent,
+        [],
+        existingFileParts.length > 0 ? existingFileParts : undefined,
+        existingAttachments.length > 0 ? existingAttachments : undefined,
+      );
     },
-    [messages, setMessages, handleSubmit],
+    [messages, setMessages, handleSubmit, id],
   );
 
   // handle Regenerate
@@ -164,15 +216,30 @@ export default function ChatConversationPage({ params }: ChatPageProps) {
       -1,
     );
     if (lastUserIdx === -1) return;
-    const lastUserContent = getTextContent(
-      messages[lastUserIdx].parts as Array<{ type: string; text?: string }>,
-    );
-    await Promise.all(
-      messages.slice(lastUserIdx).map((m) => deleteMessage(m.id)),
-    );
+
+    const userMsg = messages[lastUserIdx];
+    const createdAt = (userMsg.metadata as MessageMetadata | undefined)
+      ?.createdAt;
+    if (createdAt) await deleteMessagesFrom(id, createdAt);
     setMessages(messages.slice(0, lastUserIdx));
-    await handleSubmit(lastUserContent);
-  }, [messages, setMessages, handleSubmit]);
+
+    const lastUserContent = getTextContent(
+      userMsg.parts as Array<{ type: string; text?: string }>,
+    );
+    const existingFileParts = extractFileParts(userMsg);
+    const existingAttachments = existingFileParts.map((p) => ({
+      filename: p.filename,
+      mediaType: p.mediaType,
+      storageUrl: p.url.startsWith('data:') ? undefined : p.url,
+    }));
+
+    await handleSubmit(
+      lastUserContent,
+      [],
+      existingFileParts.length > 0 ? existingFileParts : undefined,
+      existingAttachments.length > 0 ? existingAttachments : undefined,
+    );
+  }, [messages, setMessages, handleSubmit, id]);
 
   // Auth + load existing messages
   useEffect(() => {
@@ -217,7 +284,7 @@ export default function ChatConversationPage({ params }: ChatPageProps) {
     };
   }, [id, router, setMessages]);
 
-  // Send initial message from sessionStorage — runs once after auth resolves
+  // Send initial message from sessionStorage
   useEffect(() => {
     if (!authChecked || sentInitial.current) return;
     try {
@@ -225,7 +292,7 @@ export default function ChatConversationPage({ params }: ChatPageProps) {
       if (stored) {
         sentInitial.current = true;
         sessionStorage.removeItem(`chat_init_${id}`);
-        void handleSubmit(stored);
+        void handleSubmit(stored, [], undefined, undefined, true);
       }
     } catch {}
   }, [authChecked, id, handleSubmit]);

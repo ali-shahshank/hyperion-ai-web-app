@@ -7,7 +7,8 @@ export async function uploadChatFile(
 ): Promise<string> {
   const supabase = createClient();
   const ext = file.name.split('.').pop() ?? 'bin';
-  const path = `${userId}/${chatId}/${Date.now()}.${ext}`;
+  const uuid = crypto.randomUUID();
+  const path = `${userId}/${chatId}/${uuid}.${ext}`;
 
   const { error } = await supabase.storage
     .from('chat-attachments')

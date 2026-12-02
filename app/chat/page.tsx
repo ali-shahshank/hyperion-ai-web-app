@@ -6,13 +6,12 @@ import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import Chip from '@mui/material/Chip';
 import Alert from '@mui/material/Alert';
-// import CircularProgress from '@mui/material/CircularProgress';
 import SummarizeIcon from '@mui/icons-material/Summarize';
 import EmailIcon from '@mui/icons-material/Email';
 import DescriptionIcon from '@mui/icons-material/Description';
 import ListAltIcon from '@mui/icons-material/ListAlt';
 import PromptInput from '@/components/PromptInput';
-import { createChat } from '@/lib/actions';
+import { createChat, createMessage } from '@/lib/actions';
 
 const capabilities = [
   { label: 'Summarize meeting', icon: <SummarizeIcon sx={{ fontSize: 14 }} /> },
@@ -29,21 +28,49 @@ export default function ChatPage() {
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
-  // _files ignored on landing — no chat exists yet to attach to
-  const handleSubmit = (message: string, _files?: File[]) => {
+  const handleSubmit = (message: string, files: File[] = []) => {
     setError(null);
     startTransition(async () => {
       const result = await createChat(message.slice(0, 60) || 'New Chat');
-      if (result?.error) {
+      if (result?.error || !result?.data?.id) {
         setError('Failed to start chat. Please try again.');
         return;
       }
-      if (result?.data?.id) {
-        try {
-          sessionStorage.setItem(`chat_init_${result.data.id}`, message);
-        } catch {}
-        router.push(`/chat/${result.data.id}`);
-      }
+      const chatId = result.data.id;
+
+      try {
+        // Upload files and persist message before navigating
+        const { createClient } = await import('@/lib/supabase/client');
+        const { uploadChatFile } = await import('@/lib/uploadChatFile');
+        const supabase = createClient();
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
+
+        let attachments:
+          | { filename: string; mediaType: string; storageUrl?: string }[]
+          | undefined;
+        if (files.length > 0 && user) {
+          const storageUrls = await Promise.all(
+            files.map((f) => uploadChatFile(f, user.id, chatId)),
+          );
+          attachments = files.map((f, i) => ({
+            filename: f.name,
+            mediaType: f.type,
+            storageUrl: storageUrls[i],
+          }));
+        }
+
+        await createMessage({
+          chatId,
+          role: 'user',
+          content: message,
+          attachments,
+        });
+        sessionStorage.setItem(`chat_init_${chatId}`, message);
+      } catch {}
+
+      router.push(`/chat/${chatId}`);
     });
   };
 

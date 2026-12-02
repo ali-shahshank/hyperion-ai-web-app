@@ -11,23 +11,13 @@ import {
   DEFAULT_VISION_MODEL,
   isAllowedModel,
 } from '@/lib/models';
+import { ALLOWED_FILE_TYPES, MAX_FILE_BYTES } from '@/lib/fileTypes';
 
 export const maxDuration = 60;
-
 const MAX_MESSAGES = 50;
 const MAX_PAYLOAD_BYTES = 50 * 1024 * 1024;
-const MAX_FILE_BYTES = 10 * 1024 * 1024;
 
-const ALLOWED_MEDIA_TYPES = new Set([
-  'image/jpeg',
-  'image/png',
-  'image/gif',
-  'image/webp',
-  'application/pdf',
-  'text/plain',
-  'text/csv',
-  'text/markdown',
-]);
+const ALLOWED_MEDIA_TYPES = new Set<string>(ALLOWED_FILE_TYPES);
 
 function errorResponse(message: string, status: number): Response {
   return new Response(JSON.stringify({ error: message }), {

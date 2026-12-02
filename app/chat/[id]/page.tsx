@@ -41,6 +41,89 @@ interface DbMessage {
     | null;
 }
 
+interface InitAttachment {
+  filename: string;
+  mediaType: string;
+  storageUrl: string;
+}
+
+interface ChatInitPayload {
+  text: string;
+  attachments: InitAttachment[];
+}
+
+interface InitAttachment {
+  filename: string;
+  mediaType: string;
+  storageUrl: string;
+}
+
+interface ChatInitPayload {
+  text: string;
+  attachments: InitAttachment[];
+}
+
+function parseChatInitPayload(raw: string): ChatInitPayload | null {
+  try {
+    const value: unknown = JSON.parse(raw);
+
+    if (typeof value !== 'object' || value === null) {
+      return null;
+    }
+
+    const obj = value as Record<string, unknown>;
+
+    if (typeof obj.text !== 'string' || !Array.isArray(obj.attachments)) {
+      return null;
+    }
+
+    const attachments: InitAttachment[] = [];
+
+    for (const item of obj.attachments) {
+      if (typeof item !== 'object' || item === null) {
+        return null;
+      }
+
+      const attachment = item as Record<string, unknown>;
+
+      if (
+        typeof attachment.filename !== 'string' ||
+        !attachment.filename.trim() ||
+        typeof attachment.mediaType !== 'string' ||
+        !attachment.mediaType.trim() ||
+        typeof attachment.storageUrl !== 'string'
+      ) {
+        return null;
+      }
+
+      let url: URL;
+
+      try {
+        url = new URL(attachment.storageUrl);
+      } catch {
+        return null;
+      }
+
+      if (url.protocol !== 'https:') {
+        return null;
+      }
+
+      attachments.push({
+        filename: attachment.filename,
+        mediaType: attachment.mediaType,
+        storageUrl: attachment.storageUrl,
+      });
+    }
+
+    return {
+      text: obj.text,
+      attachments,
+    };
+  } catch {
+    return null;
+  }
+}
+
 async function filesToParts(files: File[]) {
   return Promise.all(
     files.map(
@@ -119,7 +202,6 @@ export default function ChatConversationPage({ params }: ChatPageProps) {
         mediaType: string;
         storageUrl?: string;
       }[],
-      skipPersist = false,
     ) => {
       setError(null);
       try {
@@ -144,14 +226,12 @@ export default function ChatConversationPage({ params }: ChatPageProps) {
           }
         }
 
-        if (!skipPersist) {
-          await createMessage({
-            chatId: id,
-            role: 'user',
-            content,
-            attachments: attachmentMeta.length > 0 ? attachmentMeta : undefined,
-          });
-        }
+        await createMessage({
+          chatId: id,
+          role: 'user',
+          content,
+          attachments: attachmentMeta.length > 0 ? attachmentMeta : undefined,
+        });
 
         sendMessage({
           role: 'user',
@@ -287,14 +367,39 @@ export default function ChatConversationPage({ params }: ChatPageProps) {
   // Send initial message from sessionStorage
   useEffect(() => {
     if (!authChecked || sentInitial.current) return;
+
+    const storageKey = `chat_init_${id}`;
+
     try {
-      const stored = sessionStorage.getItem(`chat_init_${id}`);
-      if (stored) {
-        sentInitial.current = true;
-        sessionStorage.removeItem(`chat_init_${id}`);
-        void handleSubmit(stored, [], undefined, undefined, true);
-      }
-    } catch {}
+      const raw = sessionStorage.getItem(storageKey);
+
+      if (!raw) return;
+
+      sentInitial.current = true;
+      sessionStorage.removeItem(storageKey);
+
+      const payload = parseChatInitPayload(raw);
+
+      if (!payload) return;
+
+      const prebuiltParts = payload.attachments.map((attachment) => ({
+        type: 'file' as const,
+        filename: attachment.filename,
+        mediaType: attachment.mediaType,
+        url: attachment.storageUrl,
+      }));
+
+      void handleSubmit(
+        payload.text,
+        [],
+        prebuiltParts.length ? prebuiltParts : undefined,
+        payload.attachments.length ? payload.attachments : undefined,
+      ).catch((error: unknown) => {
+        console.error('Failed to submit initial chat payload:', error);
+      });
+    } catch (error) {
+      console.error('Failed to process initial chat payload:', error);
+    }
   }, [authChecked, id, handleSubmit]);
 
   // Auto-scroll

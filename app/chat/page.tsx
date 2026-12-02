@@ -11,7 +11,9 @@ import EmailIcon from '@mui/icons-material/Email';
 import DescriptionIcon from '@mui/icons-material/Description';
 import ListAltIcon from '@mui/icons-material/ListAlt';
 import PromptInput from '@/components/PromptInput';
-import { createChat, createMessage } from '@/lib/actions';
+import { createChat } from '@/lib/actions';
+import { createClient } from '@/lib/supabase/client';
+import { uploadChatFile } from '@/lib/uploadChatFile';
 
 const capabilities = [
   { label: 'Summarize meeting', icon: <SummarizeIcon sx={{ fontSize: 14 }} /> },
@@ -28,6 +30,7 @@ export default function ChatPage() {
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
+  // Handle prompt submission
   const handleSubmit = (message: string, files: File[] = []) => {
     setError(null);
     startTransition(async () => {
@@ -37,39 +40,38 @@ export default function ChatPage() {
         return;
       }
       const chatId = result.data.id;
-
       try {
-        // Upload files and persist message before navigating
-        const { createClient } = await import('@/lib/supabase/client');
-        const { uploadChatFile } = await import('@/lib/uploadChatFile');
-        const supabase = createClient();
-        const {
-          data: { user },
-        } = await supabase.auth.getUser();
+        type InitAttachment = {
+          filename: string;
+          mediaType: string;
+          storageUrl: string;
+        };
+        let attachments: InitAttachment[] = [];
 
-        let attachments:
-          | { filename: string; mediaType: string; storageUrl?: string }[]
-          | undefined;
-        if (files.length > 0 && user) {
-          const storageUrls = await Promise.all(
-            files.map((f) => uploadChatFile(f, user.id, chatId)),
-          );
-          attachments = files.map((f, i) => ({
-            filename: f.name,
-            mediaType: f.type,
-            storageUrl: storageUrls[i],
-          }));
+        if (files.length > 0) {
+          const supabase = createClient();
+          const {
+            data: { user },
+          } = await supabase.auth.getUser();
+          if (user) {
+            const urls = await Promise.all(
+              files.map((f) => uploadChatFile(f, user.id, chatId)),
+            );
+            attachments = files.map((f, i) => ({
+              filename: f.name,
+              mediaType: f.type,
+              storageUrl: urls[i],
+            }));
+          }
         }
 
-        await createMessage({
-          chatId,
-          role: 'user',
-          content: message,
-          attachments,
-        });
-        sessionStorage.setItem(`chat_init_${chatId}`, message);
-      } catch {}
-
+        sessionStorage.setItem(
+          `chat_init_${chatId}`,
+          JSON.stringify({ text: message, attachments }),
+        );
+      } catch {
+        // non-fatal — chat still navigates; message will send without attachments
+      }
       router.push(`/chat/${chatId}`);
     });
   };

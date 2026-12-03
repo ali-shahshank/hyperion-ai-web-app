@@ -14,17 +14,12 @@ type Task = Database['public']['Tables']['tasks']['Row'];
 // CHATS
 // ==========================================
 
-// Get Chats
+// Get Chat Created at Time
 export async function getChats() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { error: 'Unauthorized' };
   const { data, error } = await supabase
     .from('chats')
     .select('*')
-    .eq('user_id', user.id)
     .order('created_at', { ascending: false });
   if (error) return { error: error.message };
   return { data };
@@ -98,18 +93,13 @@ export async function deleteChat(id: string) {
 // MESSAGES
 // ==========================================
 
-// Get Messages — ownership enforced via chat_id + user_id
+// Get Message
 export async function getMessages(chatId: string) {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { error: 'Unauthorized' };
   const { data, error } = await supabase
     .from('messages')
     .select('*')
     .eq('chat_id', chatId)
-    .eq('user_id', user.id)
     .order('created_at', { ascending: true });
   if (error) return { error: error.message };
   return { data };
@@ -170,7 +160,7 @@ export async function deleteMessage(id: string) {
   return { success: true };
 }
 
-// Delete message by created_at timestamp (for bulk deletion)
+// Delete messages by timestamp
 export async function deleteMessagesFrom(
   chatId: string,
   fromCreatedAt: string,
@@ -386,18 +376,13 @@ export async function searchChats(
 // ACTION PLANS
 // ==========================================
 
-// Get Action Plans — ownership enforced via chat_id + user_id
+// Get Action Plan
 export async function getActionPlans(chatId: string) {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { error: 'Unauthorized' };
   const { data, error } = await supabase
     .from('action_plans')
     .select('*, tasks(*)')
     .eq('chat_id', chatId)
-    .eq('user_id', user.id)
     .order('created_at', { ascending: false });
   if (error) return { error: error.message };
   return { data };
@@ -448,18 +433,13 @@ export async function deleteActionPlan(id: string) {
 // TASKS
 // ==========================================
 
-// Get Tasks — ownership enforced via action_plan_id + user_id
+// Get Task
 export async function getTasks(actionPlanId: string) {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { error: 'Unauthorized' };
   const { data, error } = await supabase
     .from('tasks')
     .select('*')
     .eq('action_plan_id', actionPlanId)
-    .eq('user_id', user.id)
     .order('created_at', { ascending: true });
   if (error) return { error: error.message };
   return { data };
@@ -536,6 +516,8 @@ export async function deleteTask(id: string) {
 // ==========================================
 // AUTH
 // ==========================================
+
+// Sign Out
 export async function signOut() {
   const supabase = await createClient();
   await supabase.auth.signOut();

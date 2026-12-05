@@ -43,14 +43,19 @@ export async function createChat(title?: string, model?: string) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return { error: 'Unauthorized' };
-
+  if (!user) {
+    console.error('[createChat] No user — auth failed');
+    return { error: 'Unauthorized' };
+  }
   const { data, error } = await supabase
     .from('chats')
     .insert({ user_id: user.id, title: title ?? 'New Chat', model })
     .select()
     .single();
-  if (error) return { error: error.message };
+  if (error) {
+    console.error('[createChat] DB error:', error);
+    return { error: error.message };
+  }
   revalidatePath('/chat', 'layout');
   return { data };
 }
@@ -106,6 +111,7 @@ export async function getMessages(chatId: string) {
 }
 
 // Create Message
+// Create Message
 export async function createMessage({
   chatId,
   role,
@@ -124,8 +130,15 @@ export async function createMessage({
   const supabase = await createClient();
   const {
     data: { user },
+    error: authError,
   } = await supabase.auth.getUser();
-  if (!user) return { error: 'Unauthorized' };
+  if (authError || !user) {
+    console.error(
+      '[createMessage] Auth failed:',
+      authError?.message ?? 'no user',
+    );
+    return { error: 'Unauthorized' };
+  }
 
   const { data, error } = await supabase
     .from('messages')
@@ -140,7 +153,10 @@ export async function createMessage({
     })
     .select()
     .single();
-  if (error) return { error: error.message };
+  if (error) {
+    console.error('[createMessage] DB error:', error.message, error.code);
+    return { error: error.message };
+  }
   return { data };
 }
 
@@ -160,7 +176,7 @@ export async function deleteMessage(id: string) {
   return { success: true };
 }
 
-// Delete messages by timestamp
+// Delete messages from a timestamp — used by edit / regenerate
 export async function deleteMessagesFrom(
   chatId: string,
   fromCreatedAt: string,
@@ -170,14 +186,12 @@ export async function deleteMessagesFrom(
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { error: 'Unauthorized' };
-
   const { error } = await supabase
     .from('messages')
     .delete()
     .eq('chat_id', chatId)
     .eq('user_id', user.id)
     .gte('created_at', fromCreatedAt);
-
   if (error) return { error: error.message };
   return { success: true };
 }

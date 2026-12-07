@@ -33,12 +33,22 @@ export async function getChats() {
 // Get Chat ID
 export async function getChat(id: string) {
   const supabase = await createClient();
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) return { error: 'Unauthorized' };
+
   const { data, error } = await supabase
     .from('chats')
     .select('*')
     .eq('id', id)
+    .eq('user_id', user.id)
     .single();
+
   if (error) return { error: error.message };
+
   return { data };
 }
 
@@ -205,13 +215,27 @@ export async function deleteMessagesFrom(chatId: string, createdAt: string) {
 // Get Uploads
 export async function getUploads(chatId?: string) {
   const supabase = await createClient();
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) return { error: 'Unauthorized' };
+
   let query = supabase
     .from('uploads')
     .select('*')
+    .eq('user_id', user.id)
     .order('created_at', { ascending: false });
-  if (chatId) query = query.eq('chat_id', chatId);
+
+  if (chatId) {
+    query = query.eq('chat_id', chatId);
+  }
+
   const { data, error } = await query;
+
   if (error) return { error: error.message };
+
   return { data };
 }
 

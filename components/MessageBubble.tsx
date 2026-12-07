@@ -123,17 +123,18 @@ export default function MessageBubble({
   onRegenerate,
 }: MessageBubbleProps) {
   // State variables
-  const isUser = message.role === 'user';
-  const time = formatTime(message.createdAt);
-  const [selectedFile, setSelectedFile] = useState<FilePart | null>(null);
-  const fileParts = (message.parts ?? []).filter(
-    (p): p is FilePart => p.type === 'file',
-  );
 
+  const [selectedFile, setSelectedFile] = useState<FilePart | null>(null);
   const [hovered, setHovered] = useState(false);
   const [editing, setEditing] = useState(false);
   const [editValue, setEditValue] = useState(message.content);
   const [copied, setCopied] = useState(false);
+
+  const isUser = message.role === 'user';
+  const time = formatTime(message.createdAt);
+  const fileParts = (message.parts ?? []).filter(
+    (p): p is FilePart => p.type === 'file',
+  );
 
   const handleCopy = async () => {
     try {
@@ -263,25 +264,22 @@ export default function MessageBubble({
                   </IconButton>
                 </Tooltip>
                 <Tooltip title="Save and resubmit (Enter)">
-                  <span>
-                    <IconButton
-                      size="small"
-                      onClick={() => void handleEditSubmit()}
-                      disabled={
-                        !editValue.trim() ||
-                        editValue.trim() === message.content
-                      }
-                      aria-label="Save and resubmit"
-                      sx={{
-                        color: 'background.paper',
-                        width: 28,
-                        height: 28,
-                        '&:hover': { opacity: 0.85 },
-                      }}
-                    >
-                      <CheckIcon sx={{ fontSize: 16 }} />
-                    </IconButton>
-                  </span>
+                  <IconButton
+                    size="small"
+                    onClick={() => void handleEditSubmit()}
+                    disabled={
+                      !editValue.trim() || editValue.trim() === message.content
+                    }
+                    aria-label="Save and resubmit"
+                    sx={{
+                      color: 'background.paper',
+                      width: 28,
+                      height: 28,
+                      '&:hover': { opacity: 0.85 },
+                    }}
+                  >
+                    <CheckIcon sx={{ fontSize: 16 }} />
+                  </IconButton>
                 </Tooltip>
               </Box>
             </Box>
@@ -444,6 +442,7 @@ export default function MessageBubble({
               display: 'flex',
               gap: 0.25,
               mt: 0.5,
+              position: 'relative',
             }}
           >
             <Tooltip title={copied ? 'Copied!' : 'Copy'}>

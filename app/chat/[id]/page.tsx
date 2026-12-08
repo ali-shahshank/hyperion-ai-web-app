@@ -25,7 +25,7 @@ interface ChatPageProps {
 }
 
 interface MessageMetadata {
-  createdAt?: string; // ISO string — Date isn't serialisable across SDK state
+  createdAt?: string;
 }
 
 interface DbMessage {
@@ -38,7 +38,17 @@ interface DbMessage {
     | null;
 }
 
-// Module-scope type — shared by handleSubmit, handleEdit, handleRegenerate
+interface InitAttachment {
+  filename: string;
+  mediaType: string;
+  storageUrl: string;
+}
+
+interface ChatInitPayload {
+  text: string;
+  attachments: InitAttachment[];
+}
+
 type FilePart = {
   type: 'file';
   filename: string;
@@ -46,26 +56,80 @@ type FilePart = {
   url: string;
 };
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function parseChatInitPayload(raw: string): ChatInitPayload | null {
+  try {
+    const value: unknown = JSON.parse(raw);
+
+    if (!isRecord(value)) return null;
+
+    if (typeof value.text !== 'string' || !Array.isArray(value.attachments)) {
+      return null;
+    }
+
+    const attachments: InitAttachment[] = [];
+
+    for (const item of value.attachments) {
+      if (!isRecord(item)) return null;
+
+      if (
+        typeof item.filename !== 'string' ||
+        typeof item.mediaType !== 'string' ||
+        typeof item.storageUrl !== 'string'
+      ) {
+        return null;
+      }
+
+      attachments.push({
+        filename: item.filename,
+        mediaType: item.mediaType,
+        storageUrl: item.storageUrl,
+      });
+    }
+
+    return {
+      text: value.text,
+      attachments,
+    };
+  } catch {
+    return null;
+  }
+}
+
 function extractFileParts(
   parts: Array<Record<string, unknown> & { type: string }>,
 ): FilePart[] {
   return parts.filter((p): p is FilePart => p.type === 'file');
 }
 
-async function filesToParts(files: File[]) {
+async function filesToParts(files: File[]): Promise<FilePart[]> {
   return Promise.all(
     files.map(
       (file) =>
         new Promise<FilePart>((resolve, reject) => {
           const reader = new FileReader();
-          reader.onload = () =>
+
+          reader.onload = () => {
+            if (typeof reader.result !== 'string') {
+              reject(new Error('Failed to read file.'));
+              return;
+            }
+
             resolve({
               type: 'file',
               filename: file.name,
               mediaType: file.type,
-              url: reader.result as string,
+              url: reader.result,
             });
-          reader.onerror = reject;
+          };
+
+          reader.onerror = () => {
+            reject(new Error('Failed to read file.'));
+          };
+
           reader.readAsDataURL(file);
         }),
     ),
@@ -82,8 +146,10 @@ function getTextContent(parts: { type: string; text?: string }[]): string {
 export default function ChatConversationPage({ params }: ChatPageProps) {
   const { id } = use(params);
   const router = useRouter();
+
   const bottomRef = useRef<HTMLDivElement>(null);
   const sentInitial = useRef(false);
+
   const [error, setError] = useState<string | null>(null);
   const [authChecked, setAuthChecked] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -112,30 +178,35 @@ export default function ChatConversationPage({ params }: ChatPageProps) {
   const handleSubmit = useCallback(
     async (content: string, files: File[] = [], prebuiltParts?: FilePart[]) => {
       setError(null);
+
       try {
         const fileParts =
           prebuiltParts ?? (files.length > 0 ? await filesToParts(files) : []);
 
-        // Upload to storage only for new files — prebuilt parts already have URLs
+        // Upload only newly selected files.
+        // Prebuilt parts already contain their storage URLs.
         let storageUrls: string[] = [];
+
         if (files.length > 0 && !prebuiltParts) {
           const supabase = createClient();
+
           const {
             data: { user },
           } = await supabase.auth.getUser();
+
           if (user) {
             storageUrls = await Promise.all(
-              files.map((f) => uploadChatFile(f, user.id, id)),
+              files.map((file) => uploadChatFile(file, user.id, id)),
             );
           }
         }
 
-        const attachmentMeta = fileParts.map((p, i) => ({
-          filename: p.filename,
-          mediaType: p.mediaType,
+        const attachmentMeta = fileParts.map((part, index) => ({
+          filename: part.filename,
+          mediaType: part.mediaType,
           storageUrl:
-            storageUrls[i] ??
-            (p.url.startsWith('https://') ? p.url : undefined),
+            storageUrls[index] ??
+            (part.url.startsWith('https://') ? part.url : undefined),
         }));
 
         await createMessage({
@@ -148,7 +219,9 @@ export default function ChatConversationPage({ params }: ChatPageProps) {
         sendMessage({
           role: 'user',
           parts: [...fileParts, { type: 'text', text: content }],
-          metadata: { createdAt: new Date().toISOString() },
+          metadata: {
+            createdAt: new Date().toISOString(),
+          },
         });
       } catch {
         setError('Failed to send message. Please try again.');
@@ -157,24 +230,31 @@ export default function ChatConversationPage({ params }: ChatPageProps) {
     [id, sendMessage],
   );
 
-  // Option A: abort on DB delete failure to prevent duplicate messages
+  // Edit an existing user message.
   const handleEdit = useCallback(
     async (messageId: string, newContent: string) => {
-      const idx = messages.findIndex((m) => m.id === messageId);
+      const idx = messages.findIndex((message) => message.id === messageId);
+
       if (idx === -1) return;
-      const msg = messages[idx];
-      const meta = msg.metadata as MessageMetadata | undefined;
+
+      const message = messages[idx];
+      const meta = message.metadata as MessageMetadata | undefined;
+
       if (meta?.createdAt) {
         const result = await deleteMessagesFrom(id, meta.createdAt);
+
         if (result?.error) {
           setError('Failed to edit message. Please try again.');
           return;
         }
       }
+
       const fileParts = extractFileParts(
-        msg.parts as Array<Record<string, unknown> & { type: string }>,
+        message.parts as Array<Record<string, unknown> & { type: string }>,
       );
+
       setMessages(messages.slice(0, idx));
+
       await handleSubmit(
         newContent,
         [],
@@ -184,29 +264,38 @@ export default function ChatConversationPage({ params }: ChatPageProps) {
     [messages, setMessages, handleSubmit, id],
   );
 
-  // Option A: abort on DB delete failure to prevent duplicate messages
+  // Regenerate the latest user message.
   const handleRegenerate = useCallback(async () => {
     const lastUserIdx = messages.reduceRight(
-      (found, msg, i) => (found !== -1 ? found : msg.role === 'user' ? i : -1),
+      (found, message, index) =>
+        found !== -1 ? found : message.role === 'user' ? index : -1,
       -1,
     );
+
     if (lastUserIdx === -1) return;
-    const msg = messages[lastUserIdx];
-    const meta = msg.metadata as MessageMetadata | undefined;
+
+    const message = messages[lastUserIdx];
+    const meta = message.metadata as MessageMetadata | undefined;
+
     if (meta?.createdAt) {
       const result = await deleteMessagesFrom(id, meta.createdAt);
+
       if (result?.error) {
         setError('Failed to regenerate. Please try again.');
         return;
       }
     }
+
     const lastUserContent = getTextContent(
-      msg.parts as Array<{ type: string; text?: string }>,
+      message.parts as Array<{ type: string; text?: string }>,
     );
+
     const fileParts = extractFileParts(
-      msg.parts as Array<Record<string, unknown> & { type: string }>,
+      message.parts as Array<Record<string, unknown> & { type: string }>,
     );
+
     setMessages(messages.slice(0, lastUserIdx));
+
     await handleSubmit(
       lastUserContent,
       [],
@@ -214,63 +303,108 @@ export default function ChatConversationPage({ params }: ChatPageProps) {
     );
   }, [messages, setMessages, handleSubmit, id]);
 
-  // Auth + load existing messages
+  // Authenticate and load existing messages.
   useEffect(() => {
     let cancelled = false;
+
     const load = async () => {
       try {
         const chatResult = await getChat(id);
+
         if (cancelled) return;
+
         if (chatResult?.error || !chatResult?.data) {
           router.replace('/chat');
           return;
         }
+
         const msgResult = await getMessages(id);
+
         if (cancelled) return;
+
         const existing = (msgResult?.data ?? []) as DbMessage[];
+
         if (existing.length > 0) {
           setMessages(
-            existing.map((msg) => ({
-              id: msg.id,
-              role: msg.role,
+            existing.map((message) => ({
+              id: message.id,
+              role: message.role,
               parts: [
-                ...(msg.attachments ?? []).map((a) => ({
+                ...(message.attachments ?? []).map((attachment) => ({
                   type: 'file' as const,
-                  filename: a.filename,
-                  mediaType: a.mediaType,
-                  url: a.storageUrl ?? '',
+                  filename: attachment.filename,
+                  mediaType: attachment.mediaType,
+                  url: attachment.storageUrl ?? '',
                 })),
-                { type: 'text' as const, text: msg.content },
+                {
+                  type: 'text' as const,
+                  text: message.content,
+                },
               ],
-              metadata: { createdAt: msg.created_at ?? undefined },
+              metadata: {
+                createdAt: message.created_at ?? undefined,
+              },
             })),
           );
         }
+
         setAuthChecked(true);
       } catch {
-        if (!cancelled) router.replace('/chat');
+        if (!cancelled) {
+          router.replace('/chat');
+        }
       }
     };
-    load();
+
+    void load();
+
     return () => {
       cancelled = true;
     };
   }, [id, router, setMessages]);
 
-  // Send initial message from sessionStorage — runs once after auth resolves
+  // Process the initial message after authentication and chat loading.
   useEffect(() => {
     if (!authChecked || sentInitial.current) return;
+
+    const storageKey = `chat_init_${id}`;
+
     try {
-      const stored = sessionStorage.getItem(`chat_init_${id}`);
-      if (stored) {
-        sentInitial.current = true;
-        sessionStorage.removeItem(`chat_init_${id}`);
-        void handleSubmit(stored);
+      const stored = sessionStorage.getItem(storageKey);
+
+      if (!stored) return;
+
+      const payload = parseChatInitPayload(stored);
+
+      // Prevent duplicate processing, including malformed payloads.
+      sentInitial.current = true;
+      sessionStorage.removeItem(storageKey);
+
+      if (!payload) {
+        setError('Unable to process the initial message.');
+        return;
       }
-    } catch {}
+
+      const prebuiltParts: FilePart[] = payload.attachments.map(
+        (attachment) => ({
+          type: 'file',
+          filename: attachment.filename,
+          mediaType: attachment.mediaType,
+          url: attachment.storageUrl,
+        }),
+      );
+
+      void handleSubmit(
+        payload.text,
+        [],
+        prebuiltParts.length > 0 ? prebuiltParts : undefined,
+      );
+    } catch {
+      setError('Failed to process the initial message.');
+    }
   }, [authChecked, id, handleSubmit]);
 
-  // Auto-scroll
+  // Automatically scroll to the latest message.
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
@@ -318,25 +452,31 @@ export default function ChatConversationPage({ params }: ChatPageProps) {
 
         {(() => {
           const lastAssistantIdx = messages.reduceRight(
-            (found, msg, i) =>
-              found !== -1 ? found : msg.role === 'assistant' ? i : -1,
+            (found, message, index) =>
+              found !== -1 ? found : message.role === 'assistant' ? index : -1,
             -1,
           );
-          return messages.map((msg, i) => {
+
+          return messages.map((message, index) => {
             const textContent = getTextContent(
-              msg.parts as Array<{ type: string; text?: string }>,
+              message.parts as Array<{ type: string; text?: string }>,
             );
-            const nextRole = messages[i + 1]?.role;
-            const showDivider = nextRole === 'user' && msg.role === 'assistant';
-            const meta = msg.metadata as MessageMetadata | undefined;
+
+            const nextRole = messages[index + 1]?.role;
+
+            const showDivider =
+              nextRole === 'user' && message.role === 'assistant';
+
+            const meta = message.metadata as MessageMetadata | undefined;
+
             return (
               <MessageBubble
-                key={msg.id}
+                key={message.id}
                 message={{
-                  id: msg.id,
-                  role: msg.role as 'user' | 'assistant',
+                  id: message.id,
+                  role: message.role as 'user' | 'assistant',
                   content: textContent,
-                  parts: msg.parts as Array<
+                  parts: message.parts as Array<
                     Record<string, unknown> & { type: string }
                   >,
                   createdAt: meta?.createdAt
@@ -344,7 +484,7 @@ export default function ChatConversationPage({ params }: ChatPageProps) {
                     : undefined,
                 }}
                 showDivider={showDivider}
-                isLast={i === lastAssistantIdx}
+                isLast={index === lastAssistantIdx}
                 isLoading={isLoading}
                 onEdit={handleEdit}
                 onRegenerate={handleRegenerate}
@@ -368,6 +508,7 @@ export default function ChatConversationPage({ params }: ChatPageProps) {
               thickness={5}
               sx={{ color: 'text.secondary' }}
             />
+
             <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>
               Thinking...
             </Typography>

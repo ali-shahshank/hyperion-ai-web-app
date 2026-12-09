@@ -5,7 +5,12 @@ import FeatureCard from '@/components/FeatureCard';
 
 export default function Features() {
   return (
-    <Box>
+    <Box
+      sx={{
+        px: { xs: '16px', sm: '16px', md: '24px', lg: '24px' },
+        py: { xs: '40px', sm: '48px', md: '48px', lg: '64px' },
+      }}
+    >
       <SectionHeading
         eyebrow="Features"
         heading="Supercharge your workflow"

@@ -69,10 +69,12 @@ export default function Footer() {
         justifyContent: 'center',
         gap: '40px',
         overflow: 'hidden',
+        mx: 'auto',
+        mt: '32px',
         px: { xs: '16px', sm: '24px' },
         pt: '32px',
         pb: '24px',
-        backgroundColor: '#f4f4f4',
+        backgroundColor: 'paper.main',
       }}
     >
       <Box

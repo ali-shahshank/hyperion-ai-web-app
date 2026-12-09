@@ -115,19 +115,13 @@ export default function ResponsiveAppBar() {
               width: '300px',
             }}
           >
-            <Image
-              src="/logo-mark.png"
-              alt="logo-mark image"
-              height={24}
-              width={24}
-            />
             <Typography
               variant="h6"
               noWrap
               aria-label="Hyperion home"
               sx={{
-                fontWeight: 500,
-                color: 'black',
+                fontWeight: 400,
+                color: 'text.primary',
                 textDecoration: 'none',
               }}
             >

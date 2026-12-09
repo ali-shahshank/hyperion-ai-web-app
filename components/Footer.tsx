@@ -102,16 +102,8 @@ export default function Footer() {
           <FooterLinks links={productLinks} />
           <FooterLinks links={companyLinks} />
         </Box>
-
-        <Box
-          sx={{
-            width: '100%',
-            height: '2px',
-            flexShrink: 0,
-            bgcolor: 'black',
-          }}
-        />
       </Box>
+      <Divider color="divider" />
       <Box
         sx={{
           width: '100%',

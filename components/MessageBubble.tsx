@@ -19,6 +19,7 @@ import CloseIcon from '@mui/icons-material/Close';
 import InsertDriveFileIcon from '@mui/icons-material/InsertDriveFile';
 import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
 import AttachmentPreviewModal from '@/components/AttachmentPreviewModal';
+import Stack from '@mui/material/Stack';
 
 interface FilePart extends Record<string, unknown> {
   type: 'file';
@@ -31,7 +32,6 @@ interface Message {
   id: string;
   role: 'user' | 'assistant';
   content: string;
-  /** Pass message.createdAt from the UIMessage / DB row so timestamps render */
   createdAt?: Date;
   parts?: Array<Record<string, unknown> & { type: string }>;
 }
@@ -123,9 +123,7 @@ export default function MessageBubble({
   onRegenerate,
 }: MessageBubbleProps) {
   // State variables
-
   const [selectedFile, setSelectedFile] = useState<FilePart | null>(null);
-  const [hovered, setHovered] = useState(false);
   const [editing, setEditing] = useState(false);
   const [editValue, setEditValue] = useState(message.content);
   const [copied, setCopied] = useState(false);
@@ -164,333 +162,360 @@ export default function MessageBubble({
     setEditing(false);
   };
 
-  const showActions = hovered && !editing && !isLoading;
-
   return (
     <>
       <Box
-        onMouseEnter={() => setHovered(true)}
-        onMouseLeave={() => setHovered(false)}
         sx={{
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: isUser ? 'flex-end' : 'flex-start',
-          px: { xs: 2, md: 4 },
-          py: 4,
-          maxWidth: '100%',
+          m: 0,
+          px: { xs: 2, sm: 2, md: 3, lg: 3 },
+          py: 0,
         }}
       >
-        {/* Role label + timestamp */}
-        <Box
+        <Stack
           sx={{
+            position: 'relative',
             display: 'flex',
-            alignItems: 'center',
-            gap: 1,
-            mb: 0.5,
-            flexDirection: isUser ? 'row-reverse' : 'row',
+            flexDirection: 'column',
+            alignItems: isUser ? 'flex-end' : 'flex-start',
+            p: 2,
+            '&:hover .message-actions, &:focus-within .message-actions': {
+              opacity: 1,
+              pointerEvents: 'auto',
+            },
+            minWidth: '100%',
           }}
         >
-          <Typography
-            sx={{ fontSize: 12, fontWeight: 600, color: 'text.secondary' }}
-          >
-            {isUser ? userName : 'Assistant'}
-          </Typography>
-          {time ? (
-            <Typography sx={{ fontSize: 12, color: 'text.disabled' }}>
-              {time}
-            </Typography>
-          ) : null}
-        </Box>
-
-        {/* Bubble / content */}
-        {isUser ? (
-          editing ? (
-            /* ── Edit mode ── */
-            <Box sx={{ maxWidth: { xs: '90%', md: 560 }, width: '100%' }}>
-              {/* Themed border wrapper — raw textarea can't consume sx tokens */}
-              <Box
-                sx={{
-                  border: '1px solid',
-                  borderColor: 'primary.main',
-                  borderRadius: '12px',
-                  '&:focus-within': { borderColor: 'primary.main' },
-                }}
-              >
-                <textarea
-                  value={editValue}
-                  onChange={(e) => setEditValue(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && !e.shiftKey) {
-                      e.preventDefault();
-                      void handleEditSubmit();
-                    }
-                    if (e.key === 'Escape') handleEditCancel();
-                  }}
-                  autoFocus
-                  aria-label="Edit message"
-                  style={{
-                    width: '100%',
-                    resize: 'none',
-                    border: 'none',
-                    borderRadius: 12,
-                    outline: 'none',
-                    padding: '10px 14px',
-                    fontSize: 14,
-                    lineHeight: '1.6',
-                    fontFamily: 'inherit',
-                    background: 'transparent',
-                    color: 'inherit',
-                    minHeight: 60,
-                    boxSizing: 'border-box',
-                  }}
-                />
-              </Box>
-              <Box
-                sx={{
-                  display: 'flex',
-                  gap: 0.5,
-                  mt: 0.75,
-                  justifyContent: 'flex-end',
-                }}
-              >
-                <Tooltip title="Cancel (Esc)">
-                  <IconButton
-                    size="small"
-                    onClick={handleEditCancel}
-                    aria-label="Cancel edit"
-                    sx={{ color: 'text.secondary' }}
-                  >
-                    <CloseIcon sx={{ fontSize: 16 }} />
-                  </IconButton>
-                </Tooltip>
-                <Tooltip title="Save and resubmit (Enter)">
-                  <IconButton
-                    size="small"
-                    onClick={() => void handleEditSubmit()}
-                    disabled={
-                      !editValue.trim() || editValue.trim() === message.content
-                    }
-                    aria-label="Save and resubmit"
-                    sx={{
-                      color: 'background.paper',
-                      width: 28,
-                      height: 28,
-                      '&:hover': { opacity: 0.85 },
-                    }}
-                  >
-                    <CheckIcon sx={{ fontSize: 16 }} />
-                  </IconButton>
-                </Tooltip>
-              </Box>
-            </Box>
-          ) : (
-            /* ── User bubble ── */
-            <Box
-              sx={{
-                maxWidth: { xs: '90%', md: 560 },
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'flex-end',
-                gap: 1,
-              }}
-            >
-              {/* File attachments */}
-              {fileParts.length > 0 && (
-                <Box
-                  sx={{
-                    display: 'flex',
-                    flexWrap: 'wrap',
-                    gap: 0.75,
-                    justifyContent: 'flex-end',
-                  }}
-                >
-                  {fileParts.map((part, i) =>
-                    part.mediaType.startsWith('image/') && part.url ? (
-                      <Box
-                        key={i}
-                        component="img"
-                        src={part.url}
-                        alt={part.filename ?? 'attachment'}
-                        onClick={() => setSelectedFile(part)}
-                        sx={{
-                          maxWidth: 260,
-                          maxHeight: 200,
-                          borderRadius: 2,
-                          objectFit: 'contain',
-                          border: '1px solid',
-                          borderColor: 'divider',
-                          cursor: 'pointer',
-                        }}
-                      />
-                    ) : (
-                      <Chip
-                        key={i}
-                        size="small"
-                        icon={
-                          part.mediaType === 'application/pdf' ? (
-                            <PictureAsPdfIcon sx={{ fontSize: 14 }} />
-                          ) : (
-                            <InsertDriveFileIcon sx={{ fontSize: 14 }} />
-                          )
-                        }
-                        label={part.filename ?? part.mediaType}
-                        onClick={() => setSelectedFile(part)}
-                        sx={{ fontSize: 12, maxWidth: 200, cursor: 'pointer' }}
-                      />
-                    ),
-                  )}
-                </Box>
-              )}
-
-              {/* Text bubble */}
-              {message.content && (
-                <Box
-                  sx={{
-                    borderRadius: '16px 16px 4px 16px',
-                    px: 2,
-                    py: 1.5,
-                  }}
-                >
-                  <Typography
-                    sx={{
-                      fontSize: 14,
-                      lineHeight: 1.6,
-                      color: 'text.primary',
-                      whiteSpace: 'pre-wrap',
-                      wordBreak: 'break-word',
-                    }}
-                  >
-                    {message.content}
-                  </Typography>
-                </Box>
-              )}
-            </Box>
-          )
-        ) : (
-          /* ── Assistant bubble ── */
-          <Box
-            sx={{
-              maxWidth: { xs: '95%', md: 680 },
-              fontSize: 14,
-              lineHeight: 1.7,
-              color: 'text.primary',
-              '& p': { mt: 0, mb: 1 },
-              '& ul, & ol': { pl: 3, mb: 1 },
-              '& li': { mb: 0.25 },
-              '& h1, & h2, & h3': { fontWeight: 600, mt: 2, mb: 0.5 },
-              '& code': {
-                bgcolor: 'action.hover',
-                borderRadius: 0.5,
-                px: 0.5,
-                fontSize: 13,
-                fontFamily: 'monospace',
-              },
-              '& pre': { m: 0 },
-              '& blockquote': {
-                borderLeft: '3px solid',
-                borderColor: 'divider',
-                pl: 2,
-                ml: 0,
-                color: 'text.secondary',
-              },
-              '& table': { borderCollapse: 'collapse', width: '100%', mb: 1 },
-              '& th, & td': {
-                border: '1px solid',
-                borderColor: 'divider',
-                px: 1.5,
-                py: 0.5,
-                fontSize: 13,
-              },
-              '& th': {
-                fontWeight: 600,
-                bgcolor: 'action.hover',
-              },
-            }}
-          >
-            <ReactMarkdown
-              remarkPlugins={[remarkGfm]}
-              components={{
-                pre({ children }) {
-                  return <>{children}</>;
-                },
-                code({ className, children, ...props }: any) {
-                  const match = /language-(\w+)/.exec(className || '');
-                  return match ? (
-                    <CodeBlock language={match[1]}>
-                      {String(children).replace(/\n$/, '')}
-                    </CodeBlock>
-                  ) : (
-                    <code
-                      className={className}
-                      {...props}
-                    >
-                      {children}
-                    </code>
-                  );
-                },
-              }}
-            >
-              {message.content}
-            </ReactMarkdown>
-          </Box>
-        )}
-
-        {/* Action bar — hover-revealed */}
-        {showActions && (
+          {/* Role label + timestamp */}
           <Box
             sx={{
               display: 'flex',
-              gap: 0.25,
-              mt: 0.5,
-              position: 'relative',
+              alignItems: 'center',
+              py: 1,
+              gap: 1,
+              flexDirection: isUser ? 'row-reverse' : 'row',
+              minWidth: '100%',
             }}
           >
-            <Tooltip title={copied ? 'Copied!' : 'Copy'}>
-              <IconButton
-                size="small"
-                onClick={handleCopy}
-                aria-label="Copy message"
-                sx={{ color: 'text.secondary', width: 28, height: 28 }}
-              >
-                {copied ? (
-                  <CheckIcon sx={{ fontSize: 14, color: 'success.main' }} />
-                ) : (
-                  <ContentCopyIcon sx={{ fontSize: 14 }} />
-                )}
-              </IconButton>
-            </Tooltip>
-
-            {isUser && onEdit && (
-              <Tooltip title="Edit message">
-                <IconButton
-                  size="small"
-                  onClick={handleEditStart}
-                  aria-label="Edit message"
-                  sx={{ color: 'text.secondary', width: 28, height: 28 }}
-                >
-                  <EditIcon sx={{ fontSize: 14 }} />
-                </IconButton>
-              </Tooltip>
-            )}
-
-            {!isUser && isLast && onRegenerate && (
-              <Tooltip title="Regenerate response">
-                <IconButton
-                  size="small"
-                  onClick={onRegenerate}
-                  aria-label="Regenerate response"
-                  sx={{ color: 'text.secondary', width: 28, height: 28 }}
-                >
-                  <ReplayIcon sx={{ fontSize: 14 }} />
-                </IconButton>
-              </Tooltip>
-            )}
+            <Typography
+              sx={{ fontSize: 12, fontWeight: 600, color: 'text.secondary' }}
+            >
+              {isUser ? userName : 'Assistant'}
+            </Typography>
+            {time ? (
+              <Typography sx={{ fontSize: 12, color: 'text.disabled' }}>
+                {time}
+              </Typography>
+            ) : null}
           </Box>
-        )}
+          {/* Bubble / content */}
+          {isUser ? (
+            editing ? (
+              /* ── Edit mode ── */
+              <Box
+                sx={{
+                  maxWidth: { xs: '90%', md: 600 },
+                  width: '100%',
+                }}
+              >
+                {/* Themed border wrapper — raw textarea can't consume sx tokens */}
+                <Box
+                  sx={{
+                    border: '1px solid',
+                    borderColor: 'primary.main',
+                    borderRadius: '12px',
+                    '&:focus-within': { borderColor: 'primary.main' },
+                  }}
+                >
+                  <textarea
+                    value={editValue}
+                    onChange={(e) => setEditValue(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault();
+                        void handleEditSubmit();
+                      }
+                      if (e.key === 'Escape') handleEditCancel();
+                    }}
+                    autoFocus
+                    aria-label="Edit message"
+                    style={{
+                      width: '100%',
+                      resize: 'none',
+                      border: 'none',
+                      borderRadius: 12,
+                      outline: 'none',
+                      padding: '10px 14px',
+                      fontSize: 14,
+                      lineHeight: '1.6',
+                      fontFamily: 'inherit',
+                      background: 'transparent',
+                      color: 'inherit',
+                      minHeight: 60,
+                      boxSizing: 'border-box',
+                    }}
+                  />
+                </Box>
+                <Box
+                  sx={{
+                    display: 'flex',
+                    py: 1,
+                    gap: 1,
+                    justifyContent: 'flex-end',
+                  }}
+                >
+                  <Tooltip title="Cancel (Esc)">
+                    <IconButton
+                      size="small"
+                      onClick={handleEditCancel}
+                      aria-label="Cancel edit"
+                      sx={{ color: 'text.secondary' }}
+                    >
+                      <CloseIcon sx={{ fontSize: 16 }} />
+                    </IconButton>
+                  </Tooltip>
+                  <Tooltip title="Save and resubmit (Enter)">
+                    <IconButton
+                      size="small"
+                      onClick={() => void handleEditSubmit()}
+                      disabled={
+                        !editValue.trim() ||
+                        editValue.trim() === message.content
+                      }
+                      aria-label="Save and resubmit"
+                      sx={{
+                        color: 'background.paper',
+                        width: 28,
+                        height: 28,
+                        '&:hover': { opacity: 0.85 },
+                      }}
+                    >
+                      <CheckIcon sx={{ fontSize: 16 }} />
+                    </IconButton>
+                  </Tooltip>
+                </Box>
+              </Box>
+            ) : (
+              /* ── User bubble ── */
+              <Box
+                sx={{
+                  maxWidth: { xs: '90%', md: 600 },
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'flex-end',
+                  py: 1,
+                  gap: 1,
+                }}
+              >
+                {/* File attachments */}
+                {fileParts.length > 0 && (
+                  <Box
+                    sx={{
+                      display: 'flex',
+                      flexWrap: 'wrap',
+                      gap: 0.75,
+                      justifyContent: 'flex-end',
+                    }}
+                  >
+                    {fileParts.map((part, i) =>
+                      part.mediaType.startsWith('image/') && part.url ? (
+                        <Box
+                          key={i}
+                          component="img"
+                          src={part.url}
+                          alt={part.filename ?? 'attachment'}
+                          onClick={() => setSelectedFile(part)}
+                          sx={{
+                            maxWidth: 260,
+                            maxHeight: 200,
+                            borderRadius: 2,
+                            objectFit: 'contain',
+                            border: '1px solid',
+                            borderColor: 'divider',
+                            cursor: 'pointer',
+                          }}
+                        />
+                      ) : (
+                        <Chip
+                          key={i}
+                          size="small"
+                          icon={
+                            part.mediaType === 'application/pdf' ? (
+                              <PictureAsPdfIcon sx={{ fontSize: 14 }} />
+                            ) : (
+                              <InsertDriveFileIcon sx={{ fontSize: 14 }} />
+                            )
+                          }
+                          label={part.filename ?? part.mediaType}
+                          onClick={() => setSelectedFile(part)}
+                          sx={{
+                            fontSize: 12,
+                            maxWidth: 200,
+                            cursor: 'pointer',
+                          }}
+                        />
+                      ),
+                    )}
+                  </Box>
+                )}
+
+                {/* Text bubble */}
+                {message.content && (
+                  <Box>
+                    <Typography
+                      sx={{
+                        fontSize: 14,
+                        lineHeight: 1.6,
+                        color: 'text.primary',
+                        whiteSpace: 'pre-wrap',
+                        wordBreak: 'break-word',
+                      }}
+                    >
+                      {message.content}
+                    </Typography>
+                  </Box>
+                )}
+              </Box>
+            )
+          ) : (
+            /* ── Assistant bubble ── */
+            <Box
+              sx={{
+                maxWidth: { xs: '95%', md: 680 },
+                py: 1,
+                fontSize: 14,
+                lineHeight: 1.7,
+                color: 'text.primary',
+                '& p': { mt: 0, mb: 1 },
+                '& ul, & ol': { pl: 3, mb: 1 },
+                '& li': { mb: 0.25 },
+                '& h1, & h2, & h3': { fontWeight: 600, mt: 2, mb: 0.5 },
+                '& code': {
+                  bgcolor: 'action.hover',
+                  borderBottom: ' 1px solid',
+                  borderColor: 'divider',
+                  px: 0.5,
+                  fontSize: 13,
+                  fontFamily: 'monospace',
+                },
+                '& pre': { m: 0 },
+                '& blockquote': {
+                  borderLeft: '3px solid',
+                  borderColor: 'divider',
+                  pl: 2,
+                  ml: 0,
+                  color: 'text.secondary',
+                },
+                '& table': { borderCollapse: 'collapse', width: '100%', mb: 1 },
+                '& th, & td': {
+                  border: '1px solid',
+                  borderColor: 'divider',
+                  px: 1.5,
+                  py: 0.5,
+                  fontSize: 13,
+                },
+                '& th': {
+                  fontWeight: 600,
+                  bgcolor: 'action.hover',
+                },
+              }}
+            >
+              <ReactMarkdown
+                remarkPlugins={[remarkGfm]}
+                components={{
+                  pre({ children }) {
+                    return <>{children}</>;
+                  },
+                  code({ className, children, ...props }: any) {
+                    const match = /language-(\w+)/.exec(className || '');
+                    return match ? (
+                      <CodeBlock language={match[1]}>
+                        {String(children).replace(/\n$/, '')}
+                      </CodeBlock>
+                    ) : (
+                      <code
+                        className={className}
+                        {...props}
+                      >
+                        {children}
+                      </code>
+                    );
+                  },
+                }}
+              >
+                {message.content}
+              </ReactMarkdown>
+            </Box>
+          )}
+          {/* Action Bar */}
+          {!editing && !isLoading && (
+            <Box
+              className="message-actions"
+              sx={{
+                bottom: 0,
+                right: isUser ? { xs: 2, md: 4 } : 'auto',
+                left: isUser ? 'auto' : { xs: 2, md: 4 },
+                display: 'flex',
+                py: 1,
+                gap: 0.5,
+                opacity: 0,
+                pointerEvents: 'none',
+                transition: 'opacity 300ms ease-in-out, transform 160ms ease',
+                zIndex: 1,
+                '@media (prefers-reduced-motion: reduce)': {
+                  transition: 'none',
+                  transform: 'none',
+                },
+              }}
+            >
+              <Tooltip title={copied ? 'Copied!' : 'Copy'}>
+                <IconButton
+                  size="small"
+                  onClick={handleCopy}
+                  aria-label="Copy message"
+                  sx={{ color: 'text.secondary', width: 28, height: 28 }}
+                >
+                  {copied ? (
+                    <CheckIcon sx={{ fontSize: 14, color: 'success.main' }} />
+                  ) : (
+                    <ContentCopyIcon sx={{ fontSize: 14 }} />
+                  )}
+                </IconButton>
+              </Tooltip>
+
+              {isUser && onEdit && (
+                <Tooltip title="Edit message">
+                  <IconButton
+                    size="small"
+                    onClick={handleEditStart}
+                    aria-label="Edit message"
+                    sx={{ color: 'text.secondary', width: 28, height: 28 }}
+                  >
+                    <EditIcon sx={{ fontSize: 14 }} />
+                  </IconButton>
+                </Tooltip>
+              )}
+
+              {!isUser && isLast && onRegenerate && (
+                <Tooltip title="Regenerate response">
+                  <IconButton
+                    size="small"
+                    onClick={onRegenerate}
+                    aria-label="Regenerate response"
+                    sx={{ color: 'text.secondary', width: 28, height: 28 }}
+                  >
+                    <ReplayIcon sx={{ fontSize: 14 }} />
+                  </IconButton>
+                </Tooltip>
+              )}
+            </Box>
+          )}
+          {/* Divider */}
+          {showDivider && (
+            <Divider sx={{ mx: { xs: 2, md: 4 }, my: 0.5, opacity: 0.4 }} />
+          )}
+        </Stack>
       </Box>
-      {showDivider && (
-        <Divider sx={{ mx: { xs: 2, md: 4 }, my: 0.5, opacity: 0.4 }} />
-      )}
+
       {/* AttachmentPreviewModal */}
       <AttachmentPreviewModal
         open={!!selectedFile}

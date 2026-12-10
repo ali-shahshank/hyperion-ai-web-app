@@ -68,11 +68,15 @@ export default async function RootLayout({
   const nonce = headersList.get('x-nonce') ?? '';
 
   return (
-    <html lang="en">
+    <html
+      lang="en"
+      suppressHydrationWarning
+    >
       <body>
         <InitColorSchemeScript
           attribute="class"
           defaultMode="system"
+          nonce={nonce}
         />
         <AppRouterCacheProvider options={{ nonce }}>
           <Providers>

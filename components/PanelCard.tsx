@@ -42,7 +42,7 @@ export default function PanelCard({
           height={800}
           width={800}
           loading={'eager'}
-          style={{ borderRadius: '16px' }}
+          style={{ borderRadius: '8px' }}
         />
       </Stack>
 

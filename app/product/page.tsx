@@ -88,7 +88,7 @@ export default function ProductPage() {
           alt="placeholder image"
           eyebrow="PRODUCT HIGHLIGHT"
           title="Built for Performance"
-          description="We leverage infrence native architecture to deliver unparaleled performance and accuracy. Ensuring our solutions are optimized for different use cases accross diverse industires."
+          description="Leveraging infrence native architecture to deliver unparaleled performance and accuracy. Ensuring our solution is optimized for diverse use cases."
         />
       </Box>
       <Footer />

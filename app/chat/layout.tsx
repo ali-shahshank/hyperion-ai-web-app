@@ -38,6 +38,7 @@ export default async function ChatLayout({
       />
       <Box
         component="main"
+        aria-label="Chat conversation"
         sx={{
           flex: 1,
           display: 'flex',

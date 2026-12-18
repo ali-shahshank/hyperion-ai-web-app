@@ -19,7 +19,8 @@ export default function ProductPage() {
       <Box
         sx={{
           gap: '24px',
-          m: '0px',
+          mx: '0px',
+          mt: { xs: '64px', sm: '64px', md: '80px', lg: '80px' },
           px: { xs: '16px', sm: '16px', md: '24px', lg: '24' },
           py: { xs: '40px', sm: '48px', md: '64px', lg: '64' },
           display: 'flex',

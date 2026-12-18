@@ -66,6 +66,7 @@ export default function SignUp() {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
+            mt: { xs: '64px', sm: '64px', md: '80px', lg: '80px' },
             px: { xs: '16px', sm: '16px', md: '24px' },
             py: { xs: '40px', sm: '48px', md: '64px' },
           }}

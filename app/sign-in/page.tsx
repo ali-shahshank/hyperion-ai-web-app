@@ -56,6 +56,7 @@ export default function SignIn() {
       <Nav />
       <Box
         sx={{
+          mt: { xs: '64px', sm: '64px', md: '80px', lg: '80px' },
           minHeight: '100vh',
           bgcolor: 'var(--white)',
           color: 'var(--text-primary)',
